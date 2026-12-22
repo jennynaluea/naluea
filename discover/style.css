@@ -32,6 +32,12 @@ a{color:var(--deep)}
 .door.plain{grid-template-columns:minmax(0,1fr)}.mark{color:var(--moss)!important;font-weight:700!important}
 .ask{border-top:1px solid var(--line)}.ask:last-child{border-bottom:1px solid var(--line)}.ask summary{font:400 1.25rem/1.35 var(--serif);color:var(--ink);padding:.7rem 0;display:grid;grid-template-columns:1.5rem minmax(0,1fr)}.ask[open] summary{color:var(--violet)}.ask textarea{margin-bottom:1.2rem}
 .trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5rem,1fr));gap:.9rem;align-items:end}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:0 1rem;padding-bottom:1rem}
+.steps7 ol{list-style:none;margin:0 0 .4rem;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;border-bottom:1px solid var(--line)}
+.steps7 button{border:0;border-radius:0;padding:.35rem .1rem .55rem;min-height:44px;width:100%;display:flex;flex-direction:column;align-items:center;gap:.15rem;font:400 .9rem/1.15 var(--sans);color:var(--soft);border-bottom:3px solid transparent;text-align:center;overflow-wrap:anywhere}
+.steps7 button span{font:500 1rem var(--serif);width:1.7rem;height:1.7rem;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line)}
+.steps7 .done span{background:var(--moss);border-color:var(--moss);color:#fff}.steps7 .now button{color:var(--ink);font-weight:700;border-bottom-color:var(--violet)}.steps7 .now span{border-color:var(--violet)}
+.microw{gap:.4rem .9rem}.micb{min-height:40px;padding:.4rem 1rem;font-size:1rem}.micb.on{background:var(--violet);border-color:var(--violet);color:#fff}
+.later{border-top:1px solid var(--line);padding-top:.8rem}[aria-invalid=true]{border-color:var(--warn)}
 .foot{margin-top:3.5rem;padding-top:1rem;border-top:1px solid var(--line);font-size:1rem;color:var(--soft);display:flex;flex-direction:column;gap:.7rem}
 .pool{position:sticky;top:0;height:100vh;height:100dvh;background:var(--deep);overflow:hidden}
 .pool svg{display:block;width:100%;height:100%}
@@ -55,7 +61,7 @@ button[aria-disabled=true]{opacity:.6;cursor:progress}
 .door:hover{background:none;padding-left:.9rem}.door:hover b{color:var(--violet)}
 label,.lab{font-weight:700;display:block}
 .hint{color:var(--soft);font-size:1.0625rem}
-input[type=text],textarea,select{width:100%;font:1.1875rem/1.5 var(--sans);color:var(--ink);background:var(--paper);border:1.5px solid #7f9089;border-radius:6px;padding:.7rem .85rem;margin-top:.35rem;min-height:48px}
+input[type=text],input[type=email],input[type=tel],input[type=url],textarea,select{width:100%;font:1.1875rem/1.5 var(--sans);color:var(--ink);background:var(--paper);border:1.5px solid #7f9089;border-radius:6px;padding:.7rem .85rem;margin-top:.35rem;min-height:48px}
 textarea{min-height:9.5rem;resize:vertical;font-family:var(--serif);font-size:1.25rem}
 textarea.sm{min-height:6rem}
 fieldset{border:0;margin:0;padding:0}legend{font-weight:700;padding:0;margin-bottom:.4rem}
@@ -84,6 +90,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .ban{background:var(--violet);color:#fff;padding:.55rem 1rem;text-align:center;font-weight:700;font-size:1.05rem}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:860px){.shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.pool{grid-row:1;position:relative;height:30vh;min-height:170px}.cols{grid-template-columns:minmax(0,1fr)}.dawn{height:auto;min-height:0;aspect-ratio:16/10}.pool.slim{height:130px;min-height:0}.pool.tall{height:88vw;max-height:560px}.top{margin-bottom:1.5rem}}
+@media(max-width:600px){.steps7 button{font-size:0;gap:0}.steps7 button span{font-size:.95rem}.steps7 .now button{font-size:.8rem}}
 @media(max-width:480px){.pick{grid-template-columns:1fr}.sw{justify-self:start}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{.top,.foot,.noprint,.ban{display:none!important}.shell{display:block}.pool{position:static;height:13cm;print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:#fff}.item{break-inside:avoid}}

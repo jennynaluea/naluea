@@ -68,8 +68,8 @@ const str = (v, n) => (typeof v === "string" ? v : typeof v === "number" ? Strin
 const money = t => /[$€£¥]\s?\d|\d\s?[$€£]|\b\d[\d.,]*\s?k?\s?(usd|eur|gbp|cop|mxn|gtq|chf|cad|dollars?|euros?|pesos?|quetzales|d[oó]lares|francs?)\b|\b(usd|eur|gbp|cop|mxn|gtq|chf|cad)\s?\d/i.test(t);
 const held = i => !!i.hold || money(i.label + " " + i.words);
 /* Everything already in the portrait for one invitation, however it arrived: typed here, added later, or from an AI file. */
-const answers = sec => S.items.filter(i => i.sec === sec && !i.q && !i.kind && !["t", "g", "n"].includes(i.src)), answer = sec => answers(sec)[0];
-const SEVERAL = ["who", "tending", "offer", "nourish", "connect"], needsGate = () => OPEN && !S.inside && !S.code;
+const answers = sec => S.items.filter(i => i.sec === sec && !i.q && !i.kind && !["g", "n"].includes(i.src) && i.id !== "next"), answer = sec => answers(sec)[0];
+const SEVERAL = ["who", "carry", "tending", "offer", "nourish", "connect"], needsGate = () => OPEN && !S.inside && !S.code;
 function setAnswer(sec, words) {
   let i = answer(sec);
   if (!words.trim()) { if (i) S.items = S.items.filter(x => x !== i); }
@@ -86,6 +86,7 @@ function go(view, o = {}) {
 }
 addEventListener("popstate", e => { if (busy) return; const s = e.state || { v: "welcome", s: 0 }; S.view = s.v; S.step = s.s || 0; S.dim = s.d || ""; S.conn = s.c || null; editing = null; render(true); });
 function render(move) {
+  if (live) live.r.stop();
   const t = T(), v = VIEWS[S.view] ? S.view : "welcome";
   document.documentElement.lang = t.htmlLang; document.title = t.title;
   say(status, "");
@@ -207,7 +208,7 @@ function takeIn(text, out) {
     return { id, sec: SECS.includes(f) ? f : BY_TYPE[type] || "who", type, label, words, domains: (Array.isArray(r.domains) ? r.domains : []).slice(0, 12).map(x => str(x, 120)).filter(Boolean),
       maturity: str(r.maturity, 200), availability: str(r.availability, 200), prov: str(own ? r.prov : r.provenance, 120) || "imported file", review_date: str(r.review_date, 40),
       links: (own && Array.isArray(r.links) ? r.links : []).filter(l => l && typeof l === "object").slice(0, 10).map(l => ({ type: str(l.type, 80), target: str(l.target, 80) })),
-      ...(own ? { q: /^[a-z]+-\d+$/.test(r.q) ? r.q : "", stew: r.stew === true || QUIET.includes(r.q), hold: r.hold === true, auth: str(r.auth, 20), rel: str(r.rel, 400), ...(Object.hasOwn(KIND, r.kind) ? { kind: r.kind, fields: Object.fromEntries(KIND[r.kind][1].split(" ").map(k => [k, str((r.fields || {})[k], 900)]).filter(x => x[1])) } : {}) } : {}),
+      ...(own ? { url: /^https:\/\//.test(str(r.url, 300)) ? str(r.url, 300) : "", cat: str(r.cat, 20), how: str(r.how, 20), picks: Array.isArray(r.picks) ? r.picks.filter(Number.isInteger).slice(0, 8) : undefined, note: str(r.note, 400), q: /^[a-z]+-\d+$/.test(r.q) ? r.q : "", stew: r.stew === true || QUIET.includes(r.q), hold: r.hold === true, auth: str(r.auth, 20), rel: str(r.rel, 400), ...(Object.hasOwn(KIND, r.kind) ? { kind: r.kind, fields: Object.fromEntries(KIND[r.kind][1].split(" ").map(k => [k, str((r.fields || {})[k], 900)]).filter(x => x[1])) } : {}) } : {}),
       src: own ? str(r.src, 5) : "file", share: own && r.share === true };
   }).filter(i => i.label || i.words);
   if (!items.length) return say(out, t.err.none, true);
@@ -260,7 +261,7 @@ const chosen = () => S.items.filter(i => i.share && !held(i));
 function outgoing() {
   const ok = new Set(chosen().map(i => i.id));
   return chosen().map(i => ({ id: i.id, type: i.type, facet: i.sec, label: i.label || qText(i.q) || T().sec[i.sec], description: i.words, domains: i.domains || [], maturity: i.maturity || null, availability: i.availability || null,
-    provenance: i.prov, review_status: "participant_confirmed", permissions: { audience: isStew(i) ? "stewards" : "collective", purposes: ["discovery"], ai_analysis: !!consent.ai, contact: !!consent.contact, reuse: false }, review_date: i.review_date || null, ...(i.q ? { prompt: i.q } : {}), ...(i.auth ? { authority: i.auth } : {}), ...(i.rel ? { participant_relationship: i.rel } : {}),
+    provenance: i.prov, review_status: "participant_confirmed", permissions: { audience: isStew(i) ? "stewards" : "collective", purposes: ["discovery"], ai_analysis: !!consent.ai, contact: !!consent.contact, reuse: false }, review_date: i.review_date || null, ...(i.url ? { url: i.url } : {}), ...(i.cat ? { category: i.cat } : {}), ...(i.how ? { delivery: i.how } : {}), ...(i.q ? { prompt: i.q } : {}), ...(i.auth ? { authority: i.auth } : {}), ...(i.rel ? { participant_relationship: i.rel } : {}),
     ...((i.links || []).some(l => ok.has(l.target)) ? { relationships: i.links.filter(l => ok.has(l.target)).map(l => ({ type: l.type, target: l.target })) } : {}) }));
 }
 function payload() {
@@ -289,8 +290,16 @@ function sample() {
 function leaveSample(v) { const l = S.lang; S = mineBefore || fresh(l); S.lang = l; mineBefore = null; go(v); }
 
 /* ---------- screens ---------- */
-const field = (id, label, get, set, hint) => h("div", {}, h("label", { for: id }, label), hint && h("span", { class: "hint", id: id + "h" }, hint),
-  h("input", { type: "text", id, value: get, autocomplete: "off", maxlength: 200, "aria-describedby": hint ? id + "h" : null, oninput: e => { set(e.target.value); save(); } }));
+/* Email, phone and web addresses are checked gently when someone leaves the field. */
+const CHECK = { email: v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), tel: v => /^\+?[0-9][0-9 ().-]{6,22}$/.test(v), url: v => /^https?:\/\/[^\s.]+\.[^\s]{2,}$/i.test(v) };
+const fixUrl = v => v && !/^https?:\/\//i.test(v) && /\./.test(v) ? "https://" + v.replace(/^\/+/, "") : v;
+const okField = (type, v) => !v || !CHECK[type] || CHECK[type](type === "url" ? fixUrl(v) : v);
+const field = (id, label, get, set, hint, type) => { const bad = h("p", { class: "msg bad", id: id + "e", hidden: true }), T = window.DISCOVER[S.lang].bad;
+  const inp = h("input", { type: type || "text", id, value: get, autocomplete: type === "email" ? "email" : type === "tel" ? "tel" : "off", inputmode: type === "tel" ? "tel" : null, maxlength: 200, "aria-describedby": [hint ? id + "h" : "", id + "e"].filter(Boolean).join(" "),
+    oninput: e => { set(e.target.value); save(); if (!bad.hidden && okField(type, e.target.value.trim())) { bad.hidden = true; inp.removeAttribute("aria-invalid"); } },
+    onblur: e => { let v = e.target.value.trim(); if (type === "url" && v) { v = fixUrl(v); if (v !== e.target.value) { e.target.value = v; set(v); save(); } }
+      const ok = okField(type, v); bad.hidden = ok; bad.textContent = ok ? "" : T[type === "tel" ? "phone" : type] || ""; ok ? inp.removeAttribute("aria-invalid") : inp.setAttribute("aria-invalid", "true"); } });
+  return h("div", {}, h("label", { for: id }, label), hint && h("span", { class: "hint", id: id + "h" }, hint), inp, bad); };
 const VIEWS = {
   welcome: t => { const w = t.welcome, shut = needsGate(), going = S.last > 0 && S.last <= t.q.length && S.items.length > 0;
     return h("div", { class: "cols" }, h("div", { class: "stack big hello" }, h("h1", {}, h("span", {}, w.to + " "), w.h), h("p", { class: "sub" }, w.sub, h("em", {}, w.tag)), w.p.map(x => p(x, "say")), p(w.come), p(w.choose, "hint")), h("div", { class: "stack" },
@@ -307,7 +316,7 @@ const VIEWS = {
   deep: t => { const d = t.deep, L = window.DISCOVER_LIB[S.lang], door = (mark, a, b, f) => h("button", { type: "button", class: "door plain", onclick: f }, h("b", {}, a), h("span", {}, b), mark ? h("span", { class: "mark" }, d.here) : "");
     return [head(d.h, d.p), h("div", { class: "doors" }, L.map(x => door(S.items.some(i => (i.q || "").startsWith(x.id + "-") || (x.id === "sustaining" && i.src === "g")), x.h, x.p, () => go("dim", { dim: x.id }))),
         door(S.items.some(i => i.kind), ...d.conn, () => go("conns")), door(S.items.some(i => i.src === "n"), ...d.closing, () => go("guided", { step: t.q.length + 1 }))),
-      h("div", { class: "row" }, S.items.length ? btn(t.nav.toPortrait, () => go("portrait"), "pri") : "", btn(t.nav.back, () => go("welcome")))]; },
+      h("div", { class: "row" }, btn(t.nav.back, () => go("welcome")), S.items.length ? btn(t.nav.toPortrait, () => go("portrait"), "pri") : "")]; },
 
   dim: t => { const L = window.DISCOVER_LIB[S.lang], n = L.findIndex(x => x.id === S.dim), D = L[n]; if (!D) return VIEWS.deep(t);
     const asks = D.q.map((q, k) => { const id = D.id + "-" + (k + 1); let it = S.items.find(i => i.q === id);
@@ -315,9 +324,10 @@ const VIEWS = {
         if (!ta.value.trim()) { S.items = S.items.filter(x => x !== it); it = null; }
         else { if (!it) { const sec = DIM_Q[id] || DIM[D.id]; it = { id: uid(), sec, type: TYPE[sec], label: "", words: "", prov: "participant statement", src: "d", q: id, stew: QUIET.includes(id), share: false }; S.items.push(it); newDrop = it.id; } it.words = ta.value; }
         save(); if (had !== !!it) { app.querySelector(".pool").replaceWith(pool(t, "dim")); newDrop = null; } } });
-      return h("details", { class: "ask", open: !!it, ontoggle: e => { if (e.target.open && !ta.value && document.activeElement && e.target.contains(document.activeElement)) ta.focus(); } }, h("summary", {}, q.t), q.more ? p(t.deep.more + " " + q.more, "hint") : "", ta); });
-    return [head(D.h, D.p), D.id === "sustaining" ? glance(t) : "", p(t.deep.open, "hint"), h("div", {}, asks), already(t, S.items.filter(i => i.sec === DIM[D.id] && !(i.q || "").startsWith(D.id + "-") && i.src !== "g")), D.id === "creations" ? h("section", { class: "stack" }, p(t.deep.conn[1]), h("div", {}, btn(t.deep.conn[0], () => go("conns")))) : "", p(t.deep.portrait, "hint"),
-      h("div", { class: "row" }, n < L.length - 1 ? btn(t.deep.next + ": " + L[n + 1].h, () => go("dim", { dim: L[n + 1].id }), "pri") : btn(t.nav.toPortrait, () => go("portrait"), "pri"), btn(t.deep.back, () => go("deep")))]; },
+      return h("details", { class: "ask", open: !!it, ontoggle: e => { if (e.target.open && !ta.value && document.activeElement && e.target.contains(document.activeElement)) ta.focus(); } }, h("summary", {}, q.t), q.more ? p(t.deep.more + " " + q.more, "hint") : "", ta, mic(t, ta)); });
+    const fq = t.q.findIndex(x => SEC_DOOR[x[0]] === D.id), fa = fq < 0 ? [] : answers(t.q[fq][0]);
+    return [head(D.h, D.p), fq >= 0 ? h("section", { class: "edit" }, p(t.firstQ, "hint"), h("h2", { class: "h3" }, t.q[fq][1]), fa.map(i => p([i.label, i.words].filter(Boolean).join(": "))), h("div", {}, btn(t.answerIt, () => go("guided", { step: fq + 1 }), "lnk"))) : "", D.id === "sustaining" ? glance(t) : "", p(t.deep.open, "hint"), h("div", {}, asks), micNote(t), already(t, S.items.filter(i => i.sec === DIM[D.id] && !(i.q || "").startsWith(D.id + "-") && i.src !== "g" && !fa.includes(i))), D.id === "creations" ? h("section", { class: "stack" }, p(t.deep.conn[1]), h("div", {}, btn(t.deep.conn[0], () => go("conns")))) : "", p(t.deep.portrait, "hint"),
+      h("div", { class: "row" }, btn(t.deep.back, () => go("deep")), n < L.length - 1 ? btn(t.deep.next + ": " + L[n + 1].h, () => go("dim", { dim: L[n + 1].id }), "pri") : btn(t.nav.toPortrait, () => go("portrait"), "pri"))]; },
 
   conns: t => { const c = t.conn, mine = S.items.filter(i => i.kind);
     return [head(c.h, c.p), mine.length ? h("section", { class: "stack" }, h("h2", {}, c.yours), h("div", { class: "doors" }, mine.map(i => h("button", { type: "button", class: "door plain", onclick: () => go("conn", { conn: { kind: i.kind, id: i.id } }) }, h("b", {}, i.label || c.kinds[i.kind]), h("span", {}, c.kinds[i.kind]))))) : "",
@@ -355,27 +365,36 @@ const VIEWS = {
     if (n === 0) return [head(t.arrive.h, t.arrive.p), field("n1", t.arrive.name, S.me.name, v => S.me.name = v), field("n2", t.arrive.place, S.me.place, v => S.me.place = v, t.arrive.placeH), field("n3", t.arrive.langs, S.me.languages, v => S.me.languages = v),
       h("section", { class: "sect stack" }, h("h2", {}, t.arrive.reachH), p(t.arrive.reachP, "hint"), reach(t)),
       keepAsk(t),
-      h("div", { class: "row" }, btn(t.nav.begin, () => go("guided", { step: 1 }), "pri"), btn(t.nav.back, () => go("welcome")))];
+      h("div", { class: "row" }, btn(t.nav.back, () => go("welcome")), btn(t.nav.begin, () => go("guided", { step: 1 }), "pri"))];
     if (n > N) return closing(t);
     const [sec, q, hint] = t.q[n - 1], cur = answer(sec), nx = btn("", null, "pri"), lab = () => { nx.textContent = answer(sec) ? t.nav.next : t.nav.skip; };
     nx.addEventListener("click", () => go("guided", { step: n + 1 }));
     const many = SEVERAL.includes(sec), wrapQ = h("div", { class: "stack" });
     const ripple = () => { app.querySelector(".pool").replaceWith(pool(t, "guided")); newDrop = null; };
-    const block = i => { const k = wrapQ.children.length + 1; let it = i;
-      const sync = () => { const had = !!it, w = ta.value, L = ti ? ti.value.trim() : "";
-        if (!w.trim() && !L) { if (it) S.items = S.items.filter(x => x !== it); it = null; }
-        else { if (!it) { it = { id: uid(), sec, type: TYPE[sec], label: "", words: "", prov: "participant statement", src: "q", share: false }; S.items.push(it); newDrop = it.id; } it.words = w; it.label = L; }
+    const SH = t.shape, named = ["carry", "tending", "offer", "nourish"].includes(sec);
+    const pick = (id, label, list, val, set) => { const el = h("select", { id, onchange: e => set(e.target.value) }, h("option", { value: "" }, "–"), list.map(([k, l]) => h("option", { value: k }, l))); el.value = val || ""; return h("div", {}, h("label", { for: id }, label), el); };
+    const block = i => { const k = wrapQ.children.length + 1; let it = i; const extra = {};
+      const sync = () => { const had = !!it, w = ta.value, L = ti ? ti.value.trim() : "", any = w.trim() || L || Object.values(extra).some(Boolean);
+        if (!any) { if (it) S.items = S.items.filter(x => x !== it); it = null; }
+        else { if (!it) { it = { id: uid(), sec, type: TYPE[sec], label: "", words: "", prov: "participant statement", src: "q", share: false }; S.items.push(it); newDrop = it.id; } it.words = w; it.label = L; Object.assign(it, extra);
+          if (sec === "tending" && extra.cat) it.type = { practice: "capability", other: "initiative" }[extra.cat] || extra.cat; }
         save(); lab(); if (had !== !!it) ripple(); };
-      const ti = sec === "tending" || (i && i.label) ? h("input", { type: "text", id: "t" + k, maxlength: MAX.label, autocomplete: "off", value: i ? i.label : "", oninput: () => sync() }) : null;
-      const ta = h("textarea", { id: "a" + k, class: k > 1 ? "sm" : "", "aria-labelledby": k > 1 ? "qh n" + k : "qh", "aria-describedby": "qd", maxlength: MAX.words, value: i ? i.words : "", oninput: () => sync() });
-      const el = h("div", { class: k > 1 ? "stack sect" : "stack" }, k > 1 ? h("div", { class: "row" }, h("span", { id: "n" + k, class: "lab" }, t.more.nth(k)), btn(t.more.remove, () => { ta.value = ""; if (ti) ti.value = ""; sync(); render(); }, "lnk")) : "", ti && h("div", {}, h("label", { for: "t" + k }, t.more.name), ti), ta);
+      const ti = named || (i && i.label) ? h("input", { type: "text", id: "t" + k, maxlength: MAX.label, autocomplete: "off", value: i ? i.label : "", oninput: () => sync() }) : null;
+      const ta = h("textarea", { id: "a" + k, class: k > 1 || named ? "sm" : "", "aria-labelledby": k > 1 ? "qh n" + k : "qh", "aria-describedby": "qd", maxlength: MAX.words, value: i ? i.words : "", oninput: () => sync() });
+      const set = key => v => { extra[key] = v; sync(); }; ["cat", "availability", "how", "url"].forEach(key => { if (i && i[key]) extra[key] = i[key]; });
+      const more = sec === "tending" ? h("div", { class: "trio" }, pick("y" + k, SH.type, SH.types, extra.cat, set("cat")), field("u" + k, SH.url, extra.url || "", set("url"), null, "url"))
+        : sec === "offer" || sec === "nourish" ? h("div", { class: "trio" }, pick("c" + k, SH.cat, SH.cats, extra.cat, set("cat")), pick("w" + k, SH.when, SH.whens, extra.availability, set("availability")), sec === "offer" ? pick("h" + k, SH.how, SH.hows, extra.how, set("how")) : "") : "";
+      const el = h("div", { class: k > 1 ? "stack sect" : "stack" }, k > 1 ? h("div", { class: "row" }, h("span", { id: "n" + k, class: "lab" }, t.more.nth(k)), btn(t.more.remove, () => { ta.value = ""; if (ti) ti.value = ""; Object.keys(extra).forEach(x => extra[x] = ""); sync(); render(); }, "lnk")) : "",
+        ti && h("div", {}, h("label", { for: "t" + k }, sec === "carry" ? SH.gname : sec === "tending" ? t.more.name : SH.name), ti), more, ta, mic(t, ta));
       wrapQ.append(el); return ti || ta; };
     const have = answers(sec); have.length ? have.forEach(block) : block(null);
     lab();
-    return [h("div", { class: "stack" }, p(t.nav.of(n, N), "hint"), h("h1", { id: "qh" }, q), h("p", { id: "qd", class: "hint" }, hint)), wrapQ,
+    const dl = window.DISCOVER_LIB[S.lang].find(x => x.id === SEC_DOOR[sec]);
+    return [progress(t, n), h("div", { class: "stack" }, p(t.nav.of(n, N), "hint"), h("h1", { id: "qh" }, q), h("p", { id: "qd", class: "hint" }, hint)), wrapQ, micNote(t),
       many ? h("div", { class: "row" }, btn(t.more.add, () => block(null).focus()), h("span", { class: "hint" }, t.more.hint)) : "",
-      h("div", { class: "row" }, nx, btn(t.nav.back, () => go("guided", { step: n - 1 })), S.items.length ? btn(t.nav.toPortrait, () => go("portrait"), "lnk") : ""),
-      sec === "carry" ? threads(t) : "", already(t, S.items.filter(i => i.sec === sec && (i.q || i.kind)))]; },
+      h("div", { class: "row" }, btn(t.nav.back, () => go("guided", { step: n - 1 })), nx, S.items.length ? btn(t.nav.toPortrait, () => go("portrait"), "lnk") : ""),
+      dl ? h("p", { class: "hint later" }, t.later(dl.q.length, dl.h) + " ", btn(t.goNow, () => go("dim", { dim: dl.id }), "lnk")) : "",
+      already(t, S.items.filter(i => i.sec === sec && (i.q || i.kind)))]; },
 
   portrait: t => { const P = t.portrait;
     const secs = doorGroups(t);
@@ -417,7 +436,7 @@ const VIEWS = {
     const invBox = h("div", { hidden: !OPEN || !!(S.invite.trim() || S.code) }, h("label", { for: "invite" }, s.invite), h("span", { class: "hint" }, s.inviteP), inv);
     const trap = h("input", { type: "text", name: "website", tabindex: "-1", autocomplete: "off" });
     const send = btn(s.send, async () => { if (busy) return;
-      const bad = !chosen().length ? ["pick"] : !S.me.name.trim() ? ["name", "sname"] : !consent.store ? ["store", "c-store"] : !consent.adult ? ["adult", "c-adult"] : typeof consent.arcos !== "boolean" ? ["arcos", "arcosY"] : typeof consent.contact !== "boolean" ? ["contactQ", "contactY"] : consent.contact && !S.me.email.trim() && !S.me.phone.trim() ? ["contact", "email"] : consent.contact && S.me.email.trim() && !/^\S+@\S+\.\S+$/.test(S.me.email.trim()) ? ["email", "email"] : !S.invite.trim() && !S.code ? ["inviteEmpty", "invite"] : null;
+      const bad = !chosen().length ? ["pick"] : !S.me.name.trim() ? ["name", "sname"] : !consent.store ? ["store", "c-store"] : !consent.adult ? ["adult", "c-adult"] : typeof consent.arcos !== "boolean" ? ["arcos", "arcosY"] : typeof consent.contact !== "boolean" ? ["contactQ", "contactY"] : consent.contact && !S.me.email.trim() && !S.me.phone.trim() ? ["contact", "email"] : consent.contact && !okField("email", S.me.email.trim()) ? ["email", "email"] : consent.contact && !okField("tel", S.me.phone.trim()) ? ["phone", "phone"] : !S.invite.trim() && !S.code ? ["inviteEmpty", "invite"] : null;
       if (bad) { say(out, s.err[bad[0]], true); if (bad[1] === "invite") invBox.hidden = false; if (bad[1]) document.getElementById(bad[1]).focus(); return; }
       busy = true; send.setAttribute("aria-disabled", "true"); send.textContent = s.sending; say(out, "");
       if (!S.code) { S.code = newCode(); save(); }
@@ -461,7 +480,7 @@ function gate(t) { const g = t.gate, out = h("p", { class: "msg", role: "alert",
     if (r && r.ok) { say(out, g.bad, true); any.hidden = true; inp.focus(); } else { say(out, g.down, true); any.hidden = false; } }
   return h("section", { class: "stack" }, h("div", {}, h("label", { for: "gate" }, g.h), h("span", { class: "hint" }, PREVIEW ? g.hint : g.p), inp), h("div", { class: "row" }, b, any), out); }
 function reach(t, after) { const a = t.arrive, set = k => v => { S.me[k] = v; after && after(); };
-  return [field("email", a.email, S.me.email, set("email")), field("phone", a.phone, S.me.phone, set("phone"), a.phoneH),
+  return [field("email", a.email, S.me.email, set("email"), null, "email"), field("phone", a.phone, S.me.phone, set("phone"), a.phoneH, "tel"),
     h("fieldset", {}, h("legend", {}, a.pref), h("div", { class: "row" }, a.prefs.map(([k, l]) => h("label", { class: "chk" }, h("input", { type: "radio", name: "pref", id: "pref-" + k, checked: S.me.prefers === k, onchange: () => { set("prefers")(k); save(); } }), h("span", {}, l)))))]; }
 /* Time and reciprocity at a glance. Amounts are kept apart, so they always stay with the person. */
 function glance(t) { const g = t.glance, G = S.glance, warn = h("p", { class: "msg", role: "status", hidden: true });
@@ -476,6 +495,32 @@ function glance(t) { const g = t.glance, G = S.glance, warn = h("p", { class: "m
     h("fieldset", {}, h("legend", {}, g.feel), h("div", { class: "row" }, g.feels.map((l, n) => h("label", { class: "chk" }, h("input", { type: "radio", name: "feel", checked: String(G.feel) === String(n), onchange: () => { G.feel = String(n); sync(); } }), h("span", {}, l))))),
     h("div", { class: "trio" }, f("amount", g.amount), f("cur", g.cur), h("div", {}, h("label", { for: "g-per" }, g.per), (() => { const s = h("select", { id: "g-per", onchange: e => { G.per = e.target.value; sync(); } }, h("option", { value: "" }, "–"), g.pers.map((l, n) => h("option", { value: String(n) }, l))); s.value = G.per || ""; return s; })())),
     p(g.amountP, "hint"), f("review", g.review)); }
+/* The seven steps of the first walk, so people see where they are heading. */
+function progress(t, n) { return h("nav", { class: "steps7", "aria-label": t.stepsL }, h("ol", {}, t.steps.map((w, k) => { const has = answers(t.q[k][0]).length > 0;
+  return h("li", { class: (k + 1 === n ? "now " : "") + (has ? "done" : "") }, h("button", { type: "button", "aria-current": k + 1 === n ? "step" : null, onclick: () => go("guided", { step: k + 1 }) }, h("span", { "aria-hidden": "true" }, has ? "✓" : String(k + 1)), w)); }))); }
+function nextBox(t) { const c = t.close; let it = S.items.find(i => i.id === "next"); const picks = new Set(it && it.picks || []), note = { v: it && it.note || "" };
+  const sync = () => { const words = [...[...picks].sort().map(k => c.nexts[k] + "."), note.v.trim()].filter(Boolean).join(" ");
+    if (!words) { S.items = S.items.filter(i => i.id !== "next"); it = null; }
+    else { if (!it) { it = { id: "next", sec: "next", type: "person", label: "", prov: "participant statement", src: "q", share: false }; S.items.push(it); } Object.assign(it, { words, picks: [...picks], note: note.v }); } save(); };
+  return h("section", { class: "sect stack" }, h("fieldset", {}, h("legend", {}, h("h2", {}, c.next)), p(c.nextP, "hint"), c.nexts.map((l, k) => h("label", { class: "chk" }, h("input", { type: "checkbox", checked: picks.has(k), onchange: e => { e.target.checked ? picks.add(k) : picks.delete(k); sync(); } }), h("span", {}, l)))),
+    field("nxn", c.nextNote, note.v, v => { note.v = v; sync(); })); }
+function waiting(t) { const L = window.DISCOVER_LIB[S.lang];
+  return h("section", { class: "sect stack" }, h("h2", {}, t.waitH), h("div", { class: "doors" }, L.map(x => h("button", { type: "button", class: "door plain", onclick: () => go("dim", { dim: x.id }) }, h("b", {}, x.h), h("span", {}, x.p))))); }
+/* A microphone beside an answer: the browser turns speech into words, straight into the box. Nothing is recorded. */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let live = null;
+function mic(t, ta) { if (!SR || PREVIEW) return ""; const M = t.mic, st = h("p", { class: "hint", role: "status" });
+  const b = h("button", { type: "button", class: "micb", "aria-pressed": "false", "aria-label": M.start + ": " + (ta.getAttribute("aria-label") || (document.getElementById("qh") || {}).textContent || ""), onclick: () => live && live.b === b ? live.r.stop() : startMic() }, M.start);
+  function startMic() { if (live) live.r.stop(); let r; try { r = new SR(); } catch (e) { return say(st, M.err, true); }
+    r.lang = S.lang === "es" ? "es-MX" : "en-US"; r.continuous = true; r.interimResults = false; const gap = () => ta.value && !/\s$/.test(ta.value) ? " " : "";
+    r.onresult = e => { for (let k = e.resultIndex; k < e.results.length; k++) if (e.results[k].isFinal) { ta.value += gap() + e.results[k][0].transcript.trim(); ta.dispatchEvent(new Event("input", { bubbles: true })); } };
+    r.onerror = e => { if (e.error !== "no-speech" && e.error !== "aborted") say(st, M.err, true); };
+    r.onend = () => { if (live && live.r === r) live = null; b.textContent = M.start; b.setAttribute("aria-pressed", "false"); b.classList.remove("on"); if (st.textContent === M.on) say(st, ""); };
+    try { r.start(); } catch (e) { return say(st, M.err, true); }
+    live = { r, b }; b.textContent = M.stop; b.setAttribute("aria-pressed", "true"); b.classList.add("on"); say(st, M.on); }
+  return h("div", { class: "row microw" }, b, st); }
+const micNote = t => SR && !PREVIEW ? p(t.mic.note, "hint") : "";
+function facts(t, i) { const SH = t.shape, f = (list, v) => (list.find(x => x[0] === v) || [])[1], bits = [i.cat && f(i.sec === "tending" ? SH.types : SH.cats, i.cat), f(SH.whens, i.availability), f(SH.hows, i.how)].filter(Boolean), link = /^https:\/\//.test(i.url || "");
+  return bits.length || link ? h("p", { class: "hint" }, bits.join(" · "), link ? [bits.length ? " · " : "", h("a", { href: i.url, rel: "noopener noreferrer", target: "_blank" }, i.url.replace(/^https:\/\//, ""))] : "") : ""; }
 function inviteBox(t) { const k = S.invite.trim(), base = "https://naluea.earth/discover/", c = t.close, words = c.invite(k ? base + "#" + encodeURIComponent(k) + "\n" + c.codeLine + k : base), out = h("p", { class: "msg", role: "status", hidden: true });
   return h("section", { class: "sect stack" }, h("h2", {}, c.heart), p(c.heartP), h("div", { class: "txt", tabindex: "0" }, words), h("div", {}, btn(c.copy, () => copy(words, out, c.copied))), out); }
 function threads(t) {
@@ -486,13 +531,13 @@ function threads(t) {
     if (foc) inp.focus(); }, again = () => { draw(true); app.querySelector(".pool").replaceWith(pool(t, "guided")); newDrop = null; };
   draw(); return box;
 }
-function closing(t) { const c = t.close, N = t.q.length, cur = answer("next");
+function closing(t) { const c = t.close, N = t.q.length;
   return [head(c.h, c.p), inviteBox(t),
     h("section", { class: "sect stack" }, h("h2", {}, c.nour), p(c.nourP), h("div", {}, c.nours.map((l, n) => { const id = "nour-" + n, has = () => S.items.find(i => i.id === id); return h("label", { class: "chk" }, h("input", { type: "checkbox", checked: !!has(), onchange: e => { if (e.target.checked) S.items.push({ id, sec: "nourishing", type: "person", label: "", words: l, prov: "participant statement", src: "n", share: false }); else S.items = S.items.filter(i => i.id !== id); save(); } }), h("span", {}, l)); }))),
-    h("section", { class: "sect stack" }, h("label", { for: "nx" }, h("h2", {}, c.next)), h("textarea", { id: "nx", class: "sm", maxlength: MAX.words, value: cur ? cur.words : "", oninput: e => setAnswer("next", e.target.value) })),
-    h("div", { class: "row" }, btn(t.nav.toPortrait, () => go("portrait"), "pri"), btn(t.nav.back, () => go("guided", { step: N })))]; }
+    nextBox(t), waiting(t),
+    h("div", { class: "row" }, btn(t.nav.back, () => go("guided", { step: N })), btn(t.nav.toPortrait, () => go("portrait"), "pri"))]; }
 function item(t, i) {
-  return h("article", { class: "item" }, i.q ? p(qText(i.q), "hint") : "", i.label && h("h3", {}, i.label), i.rel ? p(i.rel, "hint") : "", i.words && p(i.words), (i.links || []).map(l => { const o = S.items.find(x => x.id === l.target); return o ? p(`${t.portrait.link}: ${o.label || t.sec[o.sec]}${l.type ? " (" + l.type + ")" : ""}`, "hint") : ""; }),
+  return h("article", { class: "item" }, i.q ? p(qText(i.q), "hint") : "", i.label && h("h3", {}, i.label), i.rel ? p(i.rel, "hint") : "", i.words && p(i.words), facts(t, i), (i.links || []).map(l => { const o = S.items.find(x => x.id === l.target); return o ? p(`${t.portrait.link}: ${o.label || t.sec[o.sec]}${l.type ? " (" + l.type + ")" : ""}`, "hint") : ""; }),
     /^AI/i.test(i.prov) ? p(t.portrait.ai, "hint") : "",
     S.sample ? "" : h("div", { class: "row noprint" }, h("button", { type: "button", class: "lnk", "aria-label": `${t.portrait.edit}: ${i.label || t.sec[i.sec]}`, onclick: () => { if (i.kind) return go("conn", { conn: { kind: i.kind, id: i.id } }); if (i.src === "g") return go("dim", { dim: "sustaining" }); editing = i.id; render(); app.querySelector(".edit input").focus(); } }, t.portrait.edit),
       h("button", { type: "button", class: "lnk", "aria-label": `${t.portrait.remove}: ${i.label || t.sec[i.sec]}`, onclick: () => { lastGone = [S.items.indexOf(i), i]; S.items = S.items.filter(x => x !== i); if (i.src === "g") S.glance = {}; save(); render(); } }, t.portrait.remove)));
