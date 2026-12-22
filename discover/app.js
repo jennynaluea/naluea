@@ -392,7 +392,6 @@ const VIEWS = {
         S.items.length ? h("section", { class: "sect stack noprint" }, h("h2", {}, P.keepH), h("div", { class: "row" }, btn(P.read, () => download(slug(S.me.name) + "-portrait.txt", readable(), "text/plain")), btn(P.file, () => download(slug(S.me.name) + "-my-discovery.json", ownFile(), "application/json")), PREVIEW ? "" : btn(P.print, () => print())), p(P.fileP, "hint")) : ""]]; },
 
   share: t => { const s = t.share;
-    if (!OPEN) return [head(s.closedH, s.closed), h("div", { class: "row" }, btn(t.portrait.file, () => download(slug(S.me.name) + "-my-discovery.json", ownFile(), "application/json"), "pri"), btn(t.thanks.back, () => go("portrait")))];
     const stewards = CFG.stewards || (S.lang === "es" ? "[nombres del equipo de custodia]" : "[the stewards’ names]"), contact = CFG.contact || "[email]";
     const cnt = h("p", { class: "hint", role: "status" }), pre = h("pre", { class: "txt", tabindex: "0" }), out = h("p", { class: "msg", role: "alert", hidden: true });
     const refresh = () => { cnt.textContent = s.count(chosen().length, S.items.length); pre.textContent = JSON.stringify(payload(), null, 2); };
@@ -415,7 +414,7 @@ const VIEWS = {
     const tick = (k, label, after) => h("label", { class: "chk" }, h("input", { type: "checkbox", id: "c-" + k, checked: !!consent[k], onchange: e => { consent[k] = e.target.checked; refresh(); after && after(); } }), h("span", {}, label));
     const cf = h("div", { class: "stack", hidden: consent.contact !== true }, reach(t, () => refresh()));
     const inv = h("input", { type: "text", id: "invite", autocomplete: "off", maxlength: 80, value: S.invite, oninput: e => { S.invite = e.target.value; save(); } });
-    const invBox = h("div", { hidden: !!(S.invite.trim() || S.code) }, h("label", { for: "invite" }, s.invite), h("span", { class: "hint" }, s.inviteP), inv);
+    const invBox = h("div", { hidden: !OPEN || !!(S.invite.trim() || S.code) }, h("label", { for: "invite" }, s.invite), h("span", { class: "hint" }, s.inviteP), inv);
     const trap = h("input", { type: "text", name: "website", tabindex: "-1", autocomplete: "off" });
     const send = btn(s.send, async () => { if (busy) return;
       const bad = !chosen().length ? ["pick"] : !S.me.name.trim() ? ["name", "sname"] : !consent.store ? ["store", "c-store"] : !consent.adult ? ["adult", "c-adult"] : typeof consent.arcos !== "boolean" ? ["arcos", "arcosY"] : typeof consent.contact !== "boolean" ? ["contactQ", "contactY"] : consent.contact && !S.me.email.trim() && !S.me.phone.trim() ? ["contact", "email"] : consent.contact && S.me.email.trim() && !/^\S+@\S+\.\S+$/.test(S.me.email.trim()) ? ["email", "email"] : !S.invite.trim() && !S.code ? ["inviteEmpty", "invite"] : null;
@@ -427,13 +426,13 @@ const VIEWS = {
       if (r && r.ok) { sentCount = chosen().length; S.warn = []; go("thanks"); } else { if (r && r.error === "invite") invBox.hidden = false; say(out, s.err[r && r.error] && r.error !== "contact" ? s.err[r.error] : s.err.other, true); }
     }, "pri");
     refresh();
-    return [head(s.h, S.code ? "" : s.p), h("div", { class: "row" }, btn(s.all, () => setAll(true), "lnk"), btn(s.none, () => setAll(false), "lnk"), cnt), h("div", {}, list), p(s.names),
+    return [head(s.h, S.code ? "" : s.p), OPEN ? "" : p(s.soon, "msg"), h("div", { class: "row" }, btn(s.all, () => setAll(true), "lnk"), btn(s.none, () => setAll(false), "lnk"), cnt), h("div", {}, list), p(s.names),
       h("section", { class: "sect stack" }, h("h2", {}, s.youH), field("sname", s.name, S.me.name, v => { S.me.name = v; refresh(); }), field("splace", s.place, S.me.place, v => { S.me.place = v; refresh(); })),
       h("section", { class: "sect stack" }, h("h2", {}, s.yesH), h("div", {}, tick("store", s.store), tick("adult", s.adult)),
         h("fieldset", {}, h("legend", {}, s.arcosQ), p(s.arcosP, "hint"), [[true, s.arcosY, "arcosY"], [false, s.arcosN, "arcosN"]].map(([v, l, id]) => h("label", { class: "chk" }, h("input", { type: "radio", name: "arcos", id, checked: consent.arcos === v, onchange: () => { consent.arcos = v; refresh(); } }), h("span", {}, l)))),
         h("fieldset", {}, h("legend", {}, s.contactQ), [[true, s.contactY, "contactY"], [false, s.contactN, "contactN"]].map(([v, l, id]) => h("label", { class: "chk" }, h("input", { type: "radio", name: "mayc", id, checked: consent.contact === v, onchange: () => { consent.contact = v; cf.hidden = !v; refresh(); } }), h("span", {}, l)))), cf, h("div", {}, tick("ai", s.ai))),
       h("section", { class: "sect stack" }, h("details", {}, h("summary", {}, s.see), pre), h("details", {}, h("summary", {}, s.careH), p(s.who(stewards, contact))), invBox, h("div", { class: "sr", "aria-hidden": "true" }, trap), out,
-        h("div", { class: "row" }, send, btn(t.thanks.back, () => go("portrait"))))]; },
+        OPEN ? h("div", { class: "row" }, send, btn(t.thanks.back, () => go("portrait"))) : h("section", { class: "edit" }, h("h2", {}, s.closedH), p(s.closed), h("div", { class: "row" }, btn(t.portrait.file, () => download(slug(S.me.name) + "-my-discovery.json", ownFile(), "application/json"), "pri"), btn(t.thanks.back, () => go("portrait"))))))]; },
 
   thanks: t => { if (!S.code) return VIEWS.portrait(t); const k = t.thanks, out = h("p", { class: "msg", role: "status", hidden: true });
     return [head(k.h, k.p(sentCount || chosen().length)), h("section", { class: "sect stack" }, h("h2", {}, k.codeH), p(pretty(S.code), "code"), p(k.codeP),
