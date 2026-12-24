@@ -301,21 +301,23 @@ const field = (id, label, get, set, hint, type) => { const bad = h("p", { class:
       const ok = okField(type, v); bad.hidden = ok; bad.textContent = ok ? "" : T[type === "tel" ? "phone" : type] || ""; ok ? inp.removeAttribute("aria-invalid") : inp.setAttribute("aria-invalid", "true"); } });
   return h("div", {}, h("label", { for: id }, label), hint && h("span", { class: "hint", id: id + "h" }, hint), inp, bad); };
 const VIEWS = {
-  welcome: t => { const w = t.welcome, shut = needsGate(), going = S.last > 0 && S.last <= t.q.length && S.items.length > 0;
+  welcome: t => { const w = t.welcome, shut = needsGate(), going = S.items.length > 0;
     return h("div", { class: "cols" }, h("div", { class: "stack big hello" }, h("h1", {}, h("span", {}, w.to + " "), w.h), h("p", { class: "sub" }, w.sub, h("em", {}, w.tag)), w.p.map(x => p(x, "say")), p(w.come), p(w.choose, "hint")), h("div", { class: "stack" },
       S.items.length ? h("section", { class: "edit" }, h("h2", {}, t.back.hello(S.me.name)), p(t.back.here), h("div", {}, btn(t.nav.toPortrait, () => go("portrait"), "pri"))) : "",
       shut ? gate(t) : h("h2", {}, w.doorsH),
-      h("div", { class: "doors" }, w.doors.filter(d => !shut || d[0] === "back").map(([v, a, b]) => h("button", { type: "button", class: "door", onclick: () => go(v, v === "guided" ? { step: going ? S.last : 0 } : {}) }, icon(v), h("b", {}, v === "guided" && going ? w.cont : a), h("span", {}, v === "guided" && going ? w.contP : b)))),
-      h("div", { class: "row" }, btn(w.sample, () => { mineBefore = S; S = fresh(S.lang); S.sample = true; sample(); go("portrait"); }, "lnk"), btn(w.mine, () => go("change"), "lnk"), shut ? "" : btn(t.deep.link, () => go("deep"), "lnk")),
+      h("div", { class: "doors" }, w.doors.filter(d => !shut || d[0] === "back").map(([v, a, b]) => h("button", { type: "button", class: "door", onclick: () => v === "guided" ? (going ? go("deep") : go("guided", { step: 0 })) : go(v) }, icon(v), h("b", {}, v === "guided" && going ? w.cont : a), h("span", {}, v === "guided" && going ? w.contP : b)))),
+      h("div", { class: "row" }, btn(w.sample, () => { mineBefore = S; S = fresh(S.lang); S.sample = true; sample(); go("portrait"); }, "lnk"), btn(w.mine, () => go("change"), "lnk")),
       p(w.device, "hint"))); },
 
   back: t => { const out = h("p", { class: "msg", role: "status", hidden: true });
     return [head(t.back.h), S.items.length ? h("section", { class: "stack" }, p(t.back.here), h("div", {}, btn(t.nav.toPortrait, () => go("portrait"), "pri"))) : "",
       h("section", { class: S.items.length ? "sect stack" : "stack" }, p(t.back.p), fileZone(t, out), out), h("div", {}, btn(t.welcome.mine, () => go("change"), "lnk"))]; },
 
-  deep: t => { const d = t.deep, L = window.DISCOVER_LIB[S.lang], door = (mark, a, b, f) => h("button", { type: "button", class: "door plain", onclick: f }, h("b", {}, a), h("span", {}, b), mark ? h("span", { class: "mark" }, d.here) : "");
-    return [head(d.h, d.p), h("div", { class: "doors" }, L.map(x => door(S.items.some(i => (i.q || "").startsWith(x.id + "-") || (x.id === "sustaining" && i.src === "g")), x.h, x.p, () => go("dim", { dim: x.id }))),
-        door(S.items.some(i => i.kind), ...d.conn, () => go("conns")), door(S.items.some(i => i.src === "n"), ...d.closing, () => go("guided", { step: t.q.length + 1 }))),
+  deep: t => { const d = t.deep, M = t.map, L = window.DISCOVER_LIB[S.lang], first = order7(t), rest = L.filter(x => !first.includes(x.id));
+    const door = (mark, a, b, f) => h("button", { type: "button", class: "door plain", onclick: f }, h("b", {}, a), h("span", {}, b), mark ? h("span", { class: "mark" }, d.here) : "");
+    const lib = x => door(doorHas(t, x.id), x.h, x.p, () => go("dim", { dim: x.id }));
+    return [head(M.h, M.p), h("section", { class: "stack" }, h("h2", {}, M.first), h("div", { class: "doors" }, first.map(id => lib(L.find(x => x.id === id))), door(S.items.some(i => i.src === "n" || i.id === "next"), ...d.closing, () => go("guided", { step: t.q.length + 1 })))),
+      h("section", { class: "stack" }, h("h2", {}, M.more), h("div", { class: "doors" }, rest.map(lib), door(S.items.some(i => i.kind), ...d.conn, () => go("conns")))),
       h("div", { class: "row" }, btn(t.nav.back, () => go("welcome")), S.items.length ? btn(t.nav.toPortrait, () => go("portrait"), "pri") : "")]; },
 
   dim: t => { const L = window.DISCOVER_LIB[S.lang], n = L.findIndex(x => x.id === S.dim), D = L[n]; if (!D) return VIEWS.deep(t);
@@ -325,9 +327,16 @@ const VIEWS = {
         else { if (!it) { const sec = DIM_Q[id] || DIM[D.id]; it = { id: uid(), sec, type: TYPE[sec], label: "", words: "", prov: "participant statement", src: "d", q: id, stew: QUIET.includes(id), share: false }; S.items.push(it); newDrop = it.id; } it.words = ta.value; }
         save(); if (had !== !!it) { app.querySelector(".pool").replaceWith(pool(t, "dim")); newDrop = null; } } });
       return h("details", { class: "ask", open: !!it, ontoggle: e => { if (e.target.open && !ta.value && document.activeElement && e.target.contains(document.activeElement)) ta.focus(); } }, h("summary", {}, q.t), q.more ? p(t.deep.more + " " + q.more, "hint") : "", ta, mic(t, ta)); });
-    const fq = t.q.findIndex(x => SEC_DOOR[x[0]] === D.id), fa = fq < 0 ? [] : answers(t.q[fq][0]);
-    return [head(D.h, D.p), fq >= 0 ? h("section", { class: "edit" }, p(t.firstQ, "hint"), h("h2", { class: "h3" }, t.q[fq][1]), fa.map(i => p([i.label, i.words].filter(Boolean).join(": "))), h("div", {}, btn(t.answerIt, () => go("guided", { step: fq + 1 }), "lnk"))) : "", D.id === "sustaining" ? glance(t) : "", p(t.deep.open, "hint"), h("div", {}, asks), micNote(t), already(t, S.items.filter(i => i.sec === DIM[D.id] && !(i.q || "").startsWith(D.id + "-") && i.src !== "g" && !fa.includes(i))), D.id === "creations" ? h("section", { class: "stack" }, p(t.deep.conn[1]), h("div", {}, btn(t.deep.conn[0], () => go("conns")))) : "", p(t.deep.portrait, "hint"),
-      h("div", { class: "row" }, btn(t.deep.back, () => go("deep")), n < L.length - 1 ? btn(t.deep.next + ": " + L[n + 1].h, () => go("dim", { dim: L[n + 1].id }), "pri") : btn(t.nav.toPortrait, () => go("portrait"), "pri"))]; },
+    const fq = t.q.findIndex(x => SEC_DOOR[x[0]] === D.id), fa = fq < 0 ? [] : answers(t.q[fq][0]), M = t.map;
+    const seq = [...order7(t), "closing", ...L.map(x => x.id).filter(id => !order7(t).includes(id))], at = seq.indexOf(D.id), nid = seq[at + 1];
+    const nextBtn = !nid ? btn(t.nav.toPortrait, () => go("portrait"), "pri") : nid === "closing" ? btn(t.deep.next + ": " + t.close.h, () => go("guided", { step: t.q.length + 1 }), "pri") : btn(t.deep.next + ": " + L.find(x => x.id === nid).h, () => go("dim", { dim: nid }), "pri");
+    if (fq >= 0) { const [sec, q, hint] = t.q[fq];
+      return [progress(t, fq + 1), h("div", { class: "stack" }, p(D.h, "hint"), h("h1", { id: "qh" }, q), h("p", { id: "qd", class: "hint" }, hint)), askFirst(t, sec, () => {}),
+        h("div", { class: "row" }, btn(t.deep.back, () => go("deep")), nextBtn),
+        h("section", { class: "sect stack deeper" }, h("h2", {}, M.deeperH), p(M.deeperP(D.q.length), "hint"), h("div", {}, asks),
+          already(t, S.items.filter(i => i.sec === DIM[D.id] && !(i.q || "").startsWith(D.id + "-") && i.src !== "g" && !fa.includes(i)))), D.id === "creations" ? h("section", { class: "stack" }, p(t.deep.conn[1]), h("div", {}, btn(t.deep.conn[0], () => go("conns")))) : ""]; }
+    return [head(D.h, D.p), D.id === "sustaining" ? glance(t) : "", p(t.deep.open, "hint"), h("div", {}, asks), micNote(t), already(t, S.items.filter(i => i.sec === DIM[D.id] && !(i.q || "").startsWith(D.id + "-") && i.src !== "g" && !fa.includes(i))), D.id === "creations" ? h("section", { class: "stack" }, p(t.deep.conn[1]), h("div", {}, btn(t.deep.conn[0], () => go("conns")))) : "", p(t.deep.portrait, "hint"),
+      h("div", { class: "row" }, btn(t.deep.back, () => go("deep")), nextBtn)]; },
 
   conns: t => { const c = t.conn, mine = S.items.filter(i => i.kind);
     return [head(c.h, c.p), mine.length ? h("section", { class: "stack" }, h("h2", {}, c.yours), h("div", { class: "doors" }, mine.map(i => h("button", { type: "button", class: "door plain", onclick: () => go("conn", { conn: { kind: i.kind, id: i.id } }) }, h("b", {}, i.label || c.kinds[i.kind]), h("span", {}, c.kinds[i.kind]))))) : "",
@@ -365,36 +374,9 @@ const VIEWS = {
     if (n === 0) return [head(t.arrive.h, t.arrive.p), field("n1", t.arrive.name, S.me.name, v => S.me.name = v), field("n2", t.arrive.place, S.me.place, v => S.me.place = v, t.arrive.placeH), field("n3", t.arrive.langs, S.me.languages, v => S.me.languages = v),
       h("section", { class: "sect stack" }, h("h2", {}, t.arrive.reachH), p(t.arrive.reachP, "hint"), reach(t)),
       keepAsk(t),
-      h("div", { class: "row" }, btn(t.nav.back, () => go("welcome")), btn(t.nav.begin, () => go("guided", { step: 1 }), "pri"))];
+      h("div", { class: "row" }, btn(t.nav.back, () => go("welcome")), btn(t.nav.begin, () => go("deep"), "pri"))];
     if (n > N) return closing(t);
-    const [sec, q, hint] = t.q[n - 1], cur = answer(sec), nx = btn("", null, "pri"), lab = () => { nx.textContent = answer(sec) ? t.nav.next : t.nav.skip; };
-    nx.addEventListener("click", () => go("guided", { step: n + 1 }));
-    const many = SEVERAL.includes(sec), wrapQ = h("div", { class: "stack" });
-    const ripple = () => { app.querySelector(".pool").replaceWith(pool(t, "guided")); newDrop = null; };
-    const SH = t.shape, named = ["carry", "tending", "offer", "nourish"].includes(sec);
-    const pick = (id, label, list, val, set) => { const el = h("select", { id, onchange: e => set(e.target.value) }, h("option", { value: "" }, "–"), list.map(([k, l]) => h("option", { value: k }, l))); el.value = val || ""; return h("div", {}, h("label", { for: id }, label), el); };
-    const block = i => { const k = wrapQ.children.length + 1; let it = i; const extra = {};
-      const sync = () => { const had = !!it, w = ta.value, L = ti ? ti.value.trim() : "", any = w.trim() || L || Object.values(extra).some(Boolean);
-        if (!any) { if (it) S.items = S.items.filter(x => x !== it); it = null; }
-        else { if (!it) { it = { id: uid(), sec, type: TYPE[sec], label: "", words: "", prov: "participant statement", src: "q", share: false }; S.items.push(it); newDrop = it.id; } it.words = w; it.label = L; Object.assign(it, extra);
-          if (sec === "tending" && extra.cat) it.type = { practice: "capability", other: "initiative" }[extra.cat] || extra.cat; }
-        save(); lab(); if (had !== !!it) ripple(); };
-      const ti = named || (i && i.label) ? h("input", { type: "text", id: "t" + k, maxlength: MAX.label, autocomplete: "off", value: i ? i.label : "", oninput: () => sync() }) : null;
-      const ta = h("textarea", { id: "a" + k, class: k > 1 || named ? "sm" : "", "aria-labelledby": k > 1 ? "qh n" + k : "qh", "aria-describedby": "qd", maxlength: MAX.words, value: i ? i.words : "", oninput: () => sync() });
-      const set = key => v => { extra[key] = v; sync(); }; ["cat", "availability", "how", "url"].forEach(key => { if (i && i[key]) extra[key] = i[key]; });
-      const more = sec === "tending" ? h("div", { class: "trio" }, pick("y" + k, SH.type, SH.types, extra.cat, set("cat")), field("u" + k, SH.url, extra.url || "", set("url"), null, "url"))
-        : sec === "offer" || sec === "nourish" ? h("div", { class: "trio" }, pick("c" + k, SH.cat, SH.cats, extra.cat, set("cat")), pick("w" + k, SH.when, SH.whens, extra.availability, set("availability")), sec === "offer" ? pick("h" + k, SH.how, SH.hows, extra.how, set("how")) : "") : "";
-      const el = h("div", { class: k > 1 ? "stack sect" : "stack" }, k > 1 ? h("div", { class: "row" }, h("span", { id: "n" + k, class: "lab" }, t.more.nth(k)), btn(t.more.remove, () => { ta.value = ""; if (ti) ti.value = ""; Object.keys(extra).forEach(x => extra[x] = ""); sync(); render(); }, "lnk")) : "",
-        ti && h("div", {}, h("label", { for: "t" + k }, sec === "carry" ? SH.gname : sec === "tending" ? t.more.name : SH.name), ti), more, ta, mic(t, ta));
-      wrapQ.append(el); return ti || ta; };
-    const have = answers(sec); have.length ? have.forEach(block) : block(null);
-    lab();
-    const dl = window.DISCOVER_LIB[S.lang].find(x => x.id === SEC_DOOR[sec]);
-    return [progress(t, n), h("div", { class: "stack" }, p(t.nav.of(n, N), "hint"), h("h1", { id: "qh" }, q), h("p", { id: "qd", class: "hint" }, hint)), wrapQ, micNote(t),
-      many ? h("div", { class: "row" }, btn(t.more.add, () => block(null).focus()), h("span", { class: "hint" }, t.more.hint)) : "",
-      h("div", { class: "row" }, btn(t.nav.back, () => go("guided", { step: n - 1 })), nx, S.items.length ? btn(t.nav.toPortrait, () => go("portrait"), "lnk") : ""),
-      dl ? h("p", { class: "hint later" }, t.later(dl.q.length, dl.h) + " ", btn(t.goNow, () => go("dim", { dim: dl.id }), "lnk")) : "",
-      already(t, S.items.filter(i => i.sec === sec && (i.q || i.kind)))]; },
+    S.dim = SEC_DOOR[t.q[n - 1][0]]; S.view = "dim"; return VIEWS.dim(t); },
 
   portrait: t => { const P = t.portrait;
     const secs = doorGroups(t);
@@ -405,7 +387,7 @@ const VIEWS = {
       lastGone && !S.sample ? h("div", { class: "row noprint" }, h("span", { role: "status" }, P.removed), btn(P.undo, () => { S.items.splice(lastGone[0], 0, lastGone[1]); lastGone = null; save(); render(); }, "lnk")) : "",
       S.sample ? h("div", { class: "row noprint" }, btn(P.start, () => leaveSample("welcome"), "pri")) : [
         editing === "new" ? editor(t, null) : h("div", { class: "noprint" }, btn(P.add, () => { editing = "new"; render(); app.querySelector(".edit select").focus(); })),
-        h("section", { class: "sect stack noprint" }, h("h2", {}, t.deep.h), p(t.deep.p), h("div", {}, btn(t.deep.link, () => go("deep")))),
+        h("section", { class: "sect stack noprint" }, h("h2", {}, t.map.h), p(t.map.p), h("div", {}, btn(t.deep.link, () => go("deep")))),
         S.items.length ? h("section", { class: "sect stack noprint" }, h("h2", {}, P.shareH), p(P.shareP), h("div", {}, btn(P.share, () => go("share"), "pri"))) : "",
         S.items.length && !S.asked ? keepAsk(t) : "",
         S.items.length ? h("section", { class: "sect stack noprint" }, h("h2", {}, P.keepH), h("div", { class: "row" }, btn(P.read, () => download(slug(S.me.name) + "-portrait.txt", readable(), "text/plain")), btn(P.file, () => download(slug(S.me.name) + "-my-discovery.json", ownFile(), "application/json")), PREVIEW ? "" : btn(P.print, () => print())), p(P.fileP, "hint")) : ""]]; },
@@ -495,9 +477,36 @@ function glance(t) { const g = t.glance, G = S.glance, warn = h("p", { class: "m
     h("fieldset", {}, h("legend", {}, g.feel), h("div", { class: "row" }, g.feels.map((l, n) => h("label", { class: "chk" }, h("input", { type: "radio", name: "feel", checked: String(G.feel) === String(n), onchange: () => { G.feel = String(n); sync(); } }), h("span", {}, l))))),
     h("div", { class: "trio" }, f("amount", g.amount), f("cur", g.cur), h("div", {}, h("label", { for: "g-per" }, g.per), (() => { const s = h("select", { id: "g-per", onchange: e => { G.per = e.target.value; sync(); } }, h("option", { value: "" }, "–"), g.pers.map((l, n) => h("option", { value: String(n) }, l))); s.value = G.per || ""; return s; })())),
     p(g.amountP, "hint"), f("review", g.review)); }
+
+/* One simple question, with room for several answers, a name, kind, website or timing where they help. */
+function askFirst(t, sec, lab) {
+    const many = SEVERAL.includes(sec), wrapQ = h("div", { class: "stack" });
+    const ripple = () => { const pl = app.querySelector(".pool"); if (pl) pl.replaceWith(pool(t, S.view)); newDrop = null; };
+    const SH = t.shape, named = ["carry", "tending", "offer", "nourish"].includes(sec);
+    const pick = (id, label, list, val, set) => { const el = h("select", { id, onchange: e => set(e.target.value) }, h("option", { value: "" }, "–"), list.map(([k, l]) => h("option", { value: k }, l))); el.value = val || ""; return h("div", {}, h("label", { for: id }, label), el); };
+    const block = i => { const k = wrapQ.children.length + 1; let it = i; const extra = {};
+      const sync = () => { const had = !!it, w = ta.value, L = ti ? ti.value.trim() : "", any = w.trim() || L || Object.values(extra).some(Boolean);
+        if (!any) { if (it) S.items = S.items.filter(x => x !== it); it = null; }
+        else { if (!it) { it = { id: uid(), sec, type: TYPE[sec], label: "", words: "", prov: "participant statement", src: "q", share: false }; S.items.push(it); newDrop = it.id; } it.words = w; it.label = L; Object.assign(it, extra);
+          if (sec === "tending" && extra.cat) it.type = { practice: "capability", other: "initiative" }[extra.cat] || extra.cat; }
+        save(); lab(); if (had !== !!it) ripple(); };
+      const ti = named || (i && i.label) ? h("input", { type: "text", id: "t" + k, maxlength: MAX.label, autocomplete: "off", value: i ? i.label : "", oninput: () => sync() }) : null;
+      const ta = h("textarea", { id: "a" + k, class: k > 1 || named ? "sm" : "", "aria-labelledby": k > 1 ? "qh n" + k : "qh", "aria-describedby": "qd", maxlength: MAX.words, value: i ? i.words : "", oninput: () => sync() });
+      const set = key => v => { extra[key] = v; sync(); }; ["cat", "availability", "how", "url"].forEach(key => { if (i && i[key]) extra[key] = i[key]; });
+      const more = sec === "tending" ? h("div", { class: "trio" }, pick("y" + k, SH.type, SH.types, extra.cat, set("cat")), field("u" + k, SH.url, extra.url || "", set("url"), null, "url"))
+        : sec === "offer" || sec === "nourish" ? h("div", { class: "trio" }, pick("c" + k, SH.cat, SH.cats, extra.cat, set("cat")), pick("w" + k, SH.when, SH.whens, extra.availability, set("availability")), sec === "offer" ? pick("h" + k, SH.how, SH.hows, extra.how, set("how")) : "") : "";
+      const el = h("div", { class: k > 1 ? "stack sect" : "stack" }, k > 1 ? h("div", { class: "row" }, h("span", { id: "n" + k, class: "lab" }, t.more.nth(k)), btn(t.more.remove, () => { ta.value = ""; if (ti) ti.value = ""; Object.keys(extra).forEach(x => extra[x] = ""); sync(); render(); }, "lnk")) : "",
+        ti && h("div", {}, h("label", { for: "t" + k }, sec === "carry" ? SH.gname : sec === "tending" ? t.more.name : SH.name), ti), more, ta, mic(t, ta));
+      wrapQ.append(el); return ti || ta; };
+    const have = answers(sec); have.length ? have.forEach(block) : block(null);
+  lab();
+  return [wrapQ, micNote(t), many ? h("div", { class: "row" }, btn(t.more.add, () => block(null).focus()), h("span", { class: "hint" }, t.more.hint)) : ""];
+}
 /* The seven steps of the first walk, so people see where they are heading. */
+const order7 = t => t.q.map(x => SEC_DOOR[x[0]]);
+const doorHas = (t, id) => S.items.some(i => doorOf(i) === id);
 function progress(t, n) { return h("nav", { class: "steps7", "aria-label": t.stepsL }, h("ol", {}, t.steps.map((w, k) => { const has = answers(t.q[k][0]).length > 0;
-  return h("li", { class: (k + 1 === n ? "now " : "") + (has ? "done" : "") }, h("button", { type: "button", "aria-current": k + 1 === n ? "step" : null, onclick: () => go("guided", { step: k + 1 }) }, h("span", { "aria-hidden": "true" }, has ? "✓" : String(k + 1)), w)); }))); }
+  return h("li", { class: (k + 1 === n ? "now " : "") + (has ? "done" : "") }, h("button", { type: "button", "aria-current": k + 1 === n ? "step" : null, onclick: () => go("dim", { dim: SEC_DOOR[t.q[k][0]] }) }, h("span", { "aria-hidden": "true" }, has ? "✓" : String(k + 1)), w)); }))); }
 function nextBox(t) { const c = t.close; let it = S.items.find(i => i.id === "next"); const picks = new Set(it && it.picks || []), note = { v: it && it.note || "" };
   const sync = () => { const words = [...[...picks].sort().map(k => c.nexts[k] + "."), note.v.trim()].filter(Boolean).join(" ");
     if (!words) { S.items = S.items.filter(i => i.id !== "next"); it = null; }
@@ -534,8 +543,8 @@ function threads(t) {
 function closing(t) { const c = t.close, N = t.q.length;
   return [head(c.h, c.p), inviteBox(t),
     h("section", { class: "sect stack" }, h("h2", {}, c.nour), p(c.nourP), h("div", {}, c.nours.map((l, n) => { const id = "nour-" + n, has = () => S.items.find(i => i.id === id); return h("label", { class: "chk" }, h("input", { type: "checkbox", checked: !!has(), onchange: e => { if (e.target.checked) S.items.push({ id, sec: "nourishing", type: "person", label: "", words: l, prov: "participant statement", src: "n", share: false }); else S.items = S.items.filter(i => i.id !== id); save(); } }), h("span", {}, l)); }))),
-    nextBox(t), waiting(t),
-    h("div", { class: "row" }, btn(t.nav.back, () => go("guided", { step: N })), btn(t.nav.toPortrait, () => go("portrait"), "pri"))]; }
+    nextBox(t),
+    h("div", { class: "row" }, btn(t.deep.back, () => go("deep")), btn(t.nav.toPortrait, () => go("portrait"), "pri"))]; }
 function item(t, i) {
   return h("article", { class: "item" }, i.q ? p(qText(i.q), "hint") : "", i.label && h("h3", {}, i.label), i.rel ? p(i.rel, "hint") : "", i.words && p(i.words), facts(t, i), (i.links || []).map(l => { const o = S.items.find(x => x.id === l.target); return o ? p(`${t.portrait.link}: ${o.label || t.sec[o.sec]}${l.type ? " (" + l.type + ")" : ""}`, "hint") : ""; }),
     /^AI/i.test(i.prov) ? p(t.portrait.ai, "hint") : "",
