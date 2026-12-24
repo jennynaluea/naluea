@@ -488,7 +488,7 @@ function askFirst(t, sec, lab) {
       const sync = () => { const had = !!it, w = ta.value, L = ti ? ti.value.trim() : "", any = w.trim() || L || Object.values(extra).some(Boolean);
         if (!any) { if (it) S.items = S.items.filter(x => x !== it); it = null; }
         else { if (!it) { it = { id: uid(), sec, type: TYPE[sec], label: "", words: "", prov: "participant statement", src: "q", share: false }; S.items.push(it); newDrop = it.id; } it.words = w; it.label = L; Object.assign(it, extra);
-          if (sec === "tending" && extra.cat) it.type = { practice: "capability", other: "initiative" }[extra.cat] || extra.cat; }
+          if (sec === "tending" && extra.cat) it.type = { practice: "capability", technology: "solution", other: "initiative" }[extra.cat] || extra.cat; }
         save(); lab(); if (had !== !!it) ripple(); };
       const ti = named || (i && i.label) ? h("input", { type: "text", id: "t" + k, maxlength: MAX.label, autocomplete: "off", value: i ? i.label : "", oninput: () => sync() }) : null;
       const ta = h("textarea", { id: "a" + k, class: k > 1 || named ? "sm" : "", "aria-labelledby": k > 1 ? "qh n" + k : "qh", "aria-describedby": "qd", maxlength: MAX.words, value: i ? i.words : "", oninput: () => sync() });
