@@ -1,6 +1,7 @@
 /* Discovery Journey, phase one. Plain JavaScript; every word a person brings is shown as text, never as markup. */
 (() => {
 const CFG = window.DISCOVER_CONFIG || {}, PREVIEW = !!CFG.preview;
+const stewName = () => typeof CFG.stewards === "object" ? CFG.stewards[S.lang] || CFG.stewards.en : CFG.stewards;
 const OPEN = PREVIEW || !!(CFG.endpoint && CFG.stewards && CFG.contact);
 const SECS = ["who","calls","carry","essence","tending","entrust","offer","nourish","sustain","being","connect","nourishing","next"];
 const TYPE = { who:"person", calls:"person", carry:"capability", tending:"initiative", offer:"resource", nourish:"person", connect:"person", nourishing:"person", next:"person", essence:"person", entrust:"person", sustain:"person", being:"person" };
@@ -393,7 +394,7 @@ const VIEWS = {
         S.items.length ? h("section", { class: "sect stack noprint" }, h("h2", {}, P.keepH), h("div", { class: "row" }, btn(P.read, () => download(slug(S.me.name) + "-portrait.txt", readable(), "text/plain")), btn(P.file, () => download(slug(S.me.name) + "-my-discovery.json", ownFile(), "application/json")), PREVIEW ? "" : btn(P.print, () => print())), p(P.fileP, "hint")) : ""]]; },
 
   share: t => { const s = t.share;
-    const stewards = CFG.stewards || (S.lang === "es" ? "[nombres del equipo de custodia]" : "[the stewards’ names]"), contact = CFG.contact || "[email]";
+    const stewards = stewName() || (S.lang === "es" ? "[nombres del equipo de custodia]" : "[the stewards’ names]"), contact = CFG.contact || "[email]";
     const cnt = h("p", { class: "hint", role: "status" }), pre = h("pre", { class: "txt", tabindex: "0" }), out = h("p", { class: "msg", role: "alert", hidden: true });
     const refresh = () => { cnt.textContent = s.count(chosen().length, S.items.length); pre.textContent = JSON.stringify(payload(), null, 2); };
     const switches = [];
@@ -447,7 +448,7 @@ const VIEWS = {
         const code = clean(inp.value); let r; try { r = await post({ action: "withdraw", code }); } catch (x) { r = null; }
         busy = false; b.textContent = c.sure; b.removeAttribute("aria-disabled"); ask.hidden = true;
         if (r && r.ok) { say(o2, r.found ? c.ok : c.nf, !r.found); if (r.found && S.code === code) { S.code = ""; S.items.forEach(i => i.share = false); save(); } } else say(o2, r && r.error === "busy" ? t.share.err.busy : t.share.err.other, true); }), btn(c.keep, () => { ask.hidden = true; })));
-    return [head(c.h), h("details", {}, h("summary", {}, t.share.careH), p(t.share.who(CFG.stewards || (S.lang === "es" ? "[nombres del equipo de custodia]" : "[the stewards’ names]"), CFG.contact || "[email]"))), h("section", { class: "sect stack" }, h("h2", {}, c.updH), p(c.upd), fileZone(t, out), out),
+    return [head(c.h), h("details", {}, h("summary", {}, t.share.careH), p(t.share.who(stewName() || (S.lang === "es" ? "[nombres del equipo de custodia]" : "[the stewards’ names]"), CFG.contact || "[email]"))), h("section", { class: "sect stack" }, h("h2", {}, c.updH), p(c.upd), fileZone(t, out), out),
       h("section", { class: "sect stack" }, h("h2", {}, c.wH), p(c.w), h("div", {}, h("label", { for: "wcode" }, c.code), inp), h("div", {}, btn(c.go, () => { if (!okCode(inp.value)) return say(o2, c.bad, true); say(o2, ""); ask.hidden = false; ask.querySelector("button").focus(); })), ask, o2)]; }
 };
 /* The invitation code, asked at the doorstep. The Sheet's script checks it again when someone shares. */
