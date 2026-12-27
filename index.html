@@ -1920,11 +1920,11 @@ const NODES = [
    threshold:"A €5 million Stage 1 capital requirement, with a revolving-fund model that lets revenues finance the next landscapes.",
    steward:"Wietse Hermanns, Project Manager", domains:["env","infra","econ","sci"], threads:["bio"],
    link:"https://docs.google.com/document/d/1DoWc2O07vvkXE5HT886GBSp5oeZzFwQ95zYFtKv9kIg/edit?usp=sharing"},
-  {id:"sierra", short:"Sierra Nevada", name:"Sierra Nevada de Santa Marta", place:"Colombia: Sierra Nevada, Aguaclara, Sinú, Bogotá and Cali", region:"South America", status:"forming",
-   summary:"Communities across rural and urban territories restoring forests and watersheds, rebuilding local economies and cultivating belonging, with long-standing relationships with the Arhuaco and Kogi peoples.",
-   alive:["The Planetary Party Protocol active here since 2024 through community-guided, consent-based work.","Relationships with keepers of some of the most sophisticated ecological governance wisdom on Earth."],
-   threshold:"Bioregional Flow Funds preparing to deploy.",
-   steward:"Juan Carlos Kaiten", domains:["spirit","env","gov","arts"], threads:["indig","bio"], link:""},
+  {id:"sierra", short:"Sierra Nevada", name:"Sierra Nevada de Santa Marta", place:"Sierra Nevada de Santa Marta, Colombia", region:"South America", status:"active",
+   summary:"Communities restoring forests, watersheds and local economies across the Sierra, in relationship with the Arhuaco, Kogui, Wiwa peoples, and with neighboring Wayuu people. The focus is to re-establish the strength of the Ancestral Governance of the Original Peoples, who steward reality based on the Law of Origin, working to protect and regenerate the territory.",
+   alive:["An international Bioregional Organizing Team active since 2022, with deep relationships cultivated with Ni'kuma, the governing body of the Arhuaco people.","Long-standing relationships stewarded with the Kogui, Wiwa and Wayuu peoples.","Since 2024, a community-guided collaboration implementing the Planetary Party Protocol, giving access to a wider network of bioregional regeneration frameworks developed with global context."],
+   threshold:"Ready to receive Bioregional Flow Funds to activate the Systemic Regeneration Portfolio.",
+   steward:"Kelsey Faith, Tijn Tjoelker and Juan Carlos Kaiten", domains:["spirit","env","gov","arts"], threads:["indig","bio"], link:"", ask:"Inquire", fund:""},
   {id:"bosque", short:"Bosque de Agua", name:"Bosque de Agua: the Water Forest", place:"Central Mexican Highlands", region:"Central America", status:"active",
    summary:"One of Mexico’s most critical socio-ecological systems: a forested watershed providing Water capture, biodiversity refuge and climate resilience for the central region of the country.",
    alive:["The Planetary Party Bioregional Intelligence Protocol activated in July 2026, with multi-stakeholder laboratories mapping initiatives, capacities and investment opportunities.","In alliance with Huerto Roma Verde, a living urban regenerative space.","An October 2026 Bioregional Alignment Summit designed to produce a manifesto and a first portfolio of flagship projects."],
@@ -2177,13 +2177,14 @@ function openNode(id){
     <h4>Domains</h4>${domainChips(n.domains, true)}
     ${n.threads.length ? `<h4>Threads</h4>${threadChips(n.threads, true)}` : ""}
     <div class="btn-row">
-      <a class="btn btn-primary" href="#connect" data-prefill="node" data-node="${n.id}">Ask about this node</a>
+      <a class="btn btn-primary" href="#connect" data-prefill="node" data-node="${n.id}">${esc(n.ask || "Ask about this node")}</a>
+      ${n.fund ? `<a class="btn btn-primary" href="${n.fund}" target="_blank" rel="noopener">Fund this Living Node</a>` : ""}
       ${NODE_DOC[n.id] ? `<button class="btn btn-quiet" type="button" data-brief="${n.id}">Read the full brief</button>` : (n.link ? `<a class="btn btn-quiet" href="${n.link}" target="_blank" rel="noopener">View the program deck</a>` : "")}
     </div>`);
 }
 function openBrief(id){
   const n = nod(id);
-  openDialog(n.name, `<div class="brief-nav"><button class="btn btn-quiet" type="button" data-back-node="${n.id}" style="font-size:1rem;padding:.4rem .9rem">Back to summary</button><a class="btn btn-primary" href="#connect" data-prefill="node" data-node="${n.id}" style="font-size:1rem;padding:.4rem .9rem">Ask about this node</a></div><article class="brief">${DOCS[NODE_DOC[id]]}</article><div class="btn-row"><a class="btn btn-primary" href="#connect" data-prefill="node" data-node="${n.id}">Ask about this node</a><button class="btn btn-quiet" type="button" data-back-node="${n.id}">Back to summary</button></div>`);
+  openDialog(n.name, `<div class="brief-nav"><button class="btn btn-quiet" type="button" data-back-node="${n.id}" style="font-size:1rem;padding:.4rem .9rem">Back to summary</button><a class="btn btn-primary" href="#connect" data-prefill="node" data-node="${n.id}" style="font-size:1rem;padding:.4rem .9rem">${esc(n.ask || "Ask about this node")}</a></div><article class="brief">${DOCS[NODE_DOC[id]]}</article><div class="btn-row"><a class="btn btn-primary" href="#connect" data-prefill="node" data-node="${n.id}">${esc(n.ask || "Ask about this node")}</a><button class="btn btn-quiet" type="button" data-back-node="${n.id}">Back to summary</button></div>`);
 }
 dlg.addEventListener("click", e => {
   const br = e.target.closest("[data-brief]"); if (br){ openBrief(br.dataset.brief); return; }
