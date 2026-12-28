@@ -37,6 +37,7 @@ a{color:var(--deep)}
 .steps7 button span{font:500 1rem var(--serif);width:1.7rem;height:1.7rem;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line)}
 .steps7 .done span{background:var(--moss);border-color:var(--moss);color:#fff}.steps7 .now button{color:var(--ink);font-weight:700;border-bottom-color:var(--violet)}.steps7 .now span{border-color:var(--violet)}
 .microw{gap:.4rem .9rem}.micb{min-height:40px;padding:.4rem 1rem;font-size:1rem}.micb.on{background:var(--violet);border-color:var(--violet);color:#fff}
+.talk{border-top:1px solid var(--line);padding-top:1rem}
 .later{border-top:1px solid var(--line);padding-top:.8rem}[aria-invalid=true]{border-color:var(--warn)}
 .foot{margin-top:3.5rem;padding-top:1rem;border-top:1px solid var(--line);font-size:1rem;color:var(--soft);display:flex;flex-direction:column;gap:.7rem}
 .pool{position:sticky;top:0;height:100vh;height:100dvh;background:var(--deep);overflow:hidden}

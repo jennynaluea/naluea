@@ -66,7 +66,7 @@ async function download(name, text, type) {
 }
 const slug = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "portrait";
 const str = (v, n) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u202a-\u202e]/g, "").trim().slice(0, n);
-const money = t => /[$€£¥]\s?\d|\d\s?[$€£]|\b\d[\d.,]*\s?k?\s?(usd|eur|gbp|cop|mxn|gtq|chf|cad|dollars?|euros?|pesos?|quetzales|d[oó]lares|francs?)\b|\b(usd|eur|gbp|cop|mxn|gtq|chf|cad)\s?\d/i.test(t);
+const money = t => /\b(hundred|thousand|million|cien|cientos|mil|millones?|mill[oó]n)\b[^.]{0,25}\b(dollars?|euros?|pesos?|francs?|pounds?|d[oó]lares|quetzales|libras)\b|\b\d[\d.,]*\s?k?\s*(a|per|an|each|al|por|cada)\s+(month|year|hour|day|week|project|mes|año|hora|día|semana|proyecto)\b|[$€£¥]\s?\d|\d\s?[$€£]|\b\d[\d.,]*\s?k?\s?(usd|eur|gbp|cop|mxn|gtq|chf|cad|dollars?|euros?|pesos?|quetzales|d[oó]lares|francs?)\b|\b(usd|eur|gbp|cop|mxn|gtq|chf|cad)\s?\d/i.test(t);
 const held = i => !!i.hold || money(i.label + " " + i.words);
 /* Everything already in the portrait for one invitation, however it arrived: typed here, added later, or from an AI file. */
 const answers = sec => S.items.filter(i => i.sec === sec && !i.q && !i.kind && !["g", "n"].includes(i.src) && i.id !== "next"), answer = sec => answers(sec)[0];
@@ -317,7 +317,7 @@ const VIEWS = {
   deep: t => { const d = t.deep, M = t.map, L = window.DISCOVER_LIB[S.lang], first = order7(t), rest = L.filter(x => !first.includes(x.id));
     const door = (mark, a, b, f) => h("button", { type: "button", class: "door plain", onclick: f }, h("b", {}, a), h("span", {}, b), mark ? h("span", { class: "mark" }, d.here) : "");
     const lib = x => door(doorHas(t, x.id), x.h, x.p, () => go("dim", { dim: x.id }));
-    return [head(M.h, M.p), h("section", { class: "stack" }, h("h2", {}, M.first), h("div", { class: "doors" }, first.map(id => lib(L.find(x => x.id === id))), door(S.items.some(i => i.src === "n" || i.id === "next"), ...d.closing, () => go("guided", { step: t.q.length + 1 })))),
+    return [head(M.h, M.p), h("section", { class: "stack" }, h("h2", {}, M.first), h("div", { class: "doors" }, first.map(id => lib(L.find(x => x.id === id))), door(S.items.some(i => doorOf(i) === "closing" || i.id === "next"), ...d.closing, () => go("guided", { step: t.q.length + 1 })))),
       h("section", { class: "stack" }, h("h2", {}, M.more), h("div", { class: "doors" }, rest.map(lib), door(S.items.some(i => i.kind), ...d.conn, () => go("conns")))),
       h("div", { class: "row" }, btn(t.nav.back, () => go("welcome")), S.items.length ? btn(t.nav.toPortrait, () => go("portrait"), "pri") : "")]; },
 
@@ -472,12 +472,15 @@ function glance(t) { const g = t.glance, G = S.glance, warn = h("p", { class: "m
   const sync = () => { const c = ["hours", "gift", "comp"].reduce((o, k) => (o[k] = (G[k] || "").trim(), o), {}), a = parseFloat(c.gift), b = parseFloat(c.comp);
     say(warn, !isNaN(a) && !isNaN(b) && a + b !== 100 ? g.sum : "");
     put("glance", g.label, [c.hours && g.tHours(c.hours), c.gift && g.tGift(c.gift.replace("%", "")), c.comp && g.tComp(c.comp.replace("%", "")), G.feel !== undefined && G.feel !== "" ? g.feels[G.feel] + "." : "", G.review && g.tReview(G.review)].filter(Boolean).join(" "));
-    put("glance-amount", g.amountLabel, G.amount ? [G.amount, G.cur, G.per !== undefined && G.per !== "" ? "/ " + g.pers[G.per] : ""].filter(Boolean).join(" ") : "", true); save(); };
+    save(); };
   const f = (k, l, hint) => field("g-" + k, l, G[k] || "", v => { G[k] = v.slice(0, 40); sync(); }, hint);
   return h("section", { class: "edit" }, h("h2", {}, g.h), p(g.p, "hint"), h("div", { class: "trio" }, f("hours", g.hours), f("gift", g.gift), f("comp", g.comp)), warn,
     h("fieldset", {}, h("legend", {}, g.feel), h("div", { class: "row" }, g.feels.map((l, n) => h("label", { class: "chk" }, h("input", { type: "radio", name: "feel", checked: String(G.feel) === String(n), onchange: () => { G.feel = String(n); sync(); } }), h("span", {}, l))))),
-    h("div", { class: "trio" }, f("amount", g.amount), f("cur", g.cur), h("div", {}, h("label", { for: "g-per" }, g.per), (() => { const s = h("select", { id: "g-per", onchange: e => { G.per = e.target.value; sync(); } }, h("option", { value: "" }, "–"), g.pers.map((l, n) => h("option", { value: String(n) }, l))); s.value = G.per || ""; return s; })())),
-    p(g.amountP, "hint"), f("review", g.review)); }
+    f("review", g.review), talk(t, "glance-talk", "sustain")); }
+/* An invitation to speak about money person to person, with the Fundraising and Resourcing Circle. */
+function talk(t, id, sec) { const k = t.talk, has = () => S.items.find(i => i.id === id), no = () => S.items.find(i => i.id === id + "-no");
+  const set = v => { S.items = S.items.filter(i => i.id !== id && i.id !== id + "-no"); if (v === true) S.items.push({ id, sec, type: "person", label: k.label, words: k.yesW, prov: "participant statement", src: "n", share: true }); else if (v === false) S.items.push({ id: id + "-no", sec, type: "person", label: k.label, words: k.noW, prov: "participant statement", src: "n", share: false }); save(); };
+  return h("fieldset", { class: "talk" }, h("legend", {}, k.q), p(k.p, "hint"), [[true, k.yes, id + "-y"], [false, k.no, id + "-n"]].map(([v, l, i]) => h("label", { class: "chk" }, h("input", { type: "radio", name: id, id: i, checked: v ? !!has() : !!no(), onchange: () => set(v) }), h("span", {}, l)))); }
 
 /* One simple question, with room for several answers, a name, kind, website or timing where they help. */
 function askFirst(t, sec, lab) {
@@ -543,7 +546,7 @@ function threads(t) {
 }
 function closing(t) { const c = t.close, N = t.q.length;
   return [head(c.h, c.p), inviteBox(t),
-    h("section", { class: "sect stack" }, h("h2", {}, c.nour), p(c.nourP), h("div", {}, c.nours.map((l, n) => { const id = "nour-" + n, has = () => S.items.find(i => i.id === id); return h("label", { class: "chk" }, h("input", { type: "checkbox", checked: !!has(), onchange: e => { if (e.target.checked) S.items.push({ id, sec: "nourishing", type: "person", label: "", words: l, prov: "participant statement", src: "n", share: false }); else S.items = S.items.filter(i => i.id !== id); save(); } }), h("span", {}, l)); }))),
+    h("section", { class: "sect stack" }, h("h2", {}, c.nour), p(c.nourP), h("div", {}, c.nours.map((l, n) => { const id = "nour-" + n, has = () => S.items.find(i => i.id === id); return h("label", { class: "chk" }, h("input", { type: "checkbox", checked: !!has(), onchange: e => { if (e.target.checked) S.items.push({ id, sec: "nourishing", type: "person", label: "", words: l, prov: "participant statement", src: "n", share: false }); else S.items = S.items.filter(i => i.id !== id); save(); } }), h("span", {}, l)); })), talk(t, "nour-talk", "nourishing")),
     nextBox(t),
     h("div", { class: "row" }, btn(t.deep.back, () => go("deep")), btn(t.nav.toPortrait, () => go("portrait"), "pri"))]; }
 function item(t, i) {

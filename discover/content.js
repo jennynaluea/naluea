@@ -79,7 +79,7 @@ en: {
     start: "Begin my own", ai: "First reflected by an AI companion", link: "In relationship with" },
   share: { h: "Choose what to share", p: "Everything here begins as yours alone. Choose whole doorways of your journey, or open one to see its details and choose item by item.",
     mine: "Only me", ours: "Share", some: (a, b) => `${a} of ${b} shared`, count2: n => n === 1 ? "One item" : `${n} items`, each: "See the details and choose each item", stew: "Stewards only", all: "Choose all", none: "Choose none", count: (a,b) => `${a} of ${b} chosen`,
-    money: "This seems to mention an amount of money. In this first season, amounts stay with you. Change the words if you would love to share it.",
+    money: "This seems to mention an amount of money. Amounts stay with you, and are spoken about in a personal conversation with the Fundraising and Resourcing Circle. Change the words if you would love to share the rest.",
     names: "Before you share, please check that anyone you name has said yes.",
     youH: "So we know who is speaking", name: "The name you would like shown", place: "Region or bioregion (optional)",
     yesH: "Your yes, one at a time",
@@ -130,6 +130,7 @@ en: {
     when: "When?", whens: [["now", "Now"], ["months", "In the coming months"], ["later", "Later"], ["unsure", "Not sure yet"]], how: "How?", hows: [["remote", "At a distance"], ["person", "In person"], ["either", "Either"]] },
   map: { h: "Your Discovery Journey", p: "Each doorway holds one simple question. Deeper questions wait inside, for whenever you feel called. Begin anywhere, in any order.", first: "Begin here", more: "More doorways, whenever you feel called",
     deeperH: "When you feel called", deeperP: n => `${n} deeper questions are waiting here, for today or another day. Open any that call you.` },
+  talk: { q: "Would you love a personal conversation with our Fundraising and Resourcing Circle?", p: "Money and compensation are spoken about person to person, where trust can hold them. A yes reaches only the data and privacy stewards, so the circle knows to invite you.", yes: "Yes, I would love that", no: "Not now", label: "A conversation about resourcing", yesW: "I would love a personal conversation with the Fundraising and Resourcing Circle.", noW: "Not now for a conversation with the Fundraising and Resourcing Circle." },
   foot: "Co-created with deep gratitude for Wendy and Felipe, whose years of dedicated exploration nourish this journey.",
   flower: "A flower of interwoven petals, opening on Water.",
   pool: "A pool of Water. A new ripple appears for each invitation you answer."
@@ -213,7 +214,7 @@ es: {
     start: "Comenzar el mío", ai: "Reflejado primero por un acompañante de IA", link: "En relación con" },
   share: { h: "Elige qué compartir", p: "Aquí todo comienza siendo solo tuyo. Elige puertas completas de tu viaje, o abre una para ver sus detalles y elegir elemento por elemento.",
     mine: "Solo para mí", ours: "Compartir", some: (a, b) => `${a} de ${b} compartidos`, count2: n => n === 1 ? "Un elemento" : `${n} elementos`, each: "Ver los detalles y elegir cada elemento", stew: "Solo custodios", all: "Elegir todo", none: "Quitar todo", count: (a,b) => `${a} de ${b} elegidos`,
-    money: "Esto parece mencionar una cantidad de dinero. En esta primera temporada, las cantidades permanecen contigo. Cambia las palabras si te encantaría compartirlo.",
+    money: "Esto parece mencionar una cantidad de dinero. Las cantidades permanecen contigo y se conversan de persona a persona con el Círculo de Recaudación y Recursos. Cambia las palabras si te encantaría compartir lo demás.",
     names: "Antes de compartir, confirma que toda persona que nombras haya dicho que sí.",
     youH: "Para saber quién nos habla", name: "El nombre que quieres mostrar", place: "Región o biorregión (opcional)",
     yesH: "Tu sí, uno por uno",
@@ -264,6 +265,7 @@ es: {
     when: "¿Cuándo?", whens: [["now", "Ahora"], ["months", "En los próximos meses"], ["later", "Más adelante"], ["unsure", "Aún no lo sé"]], how: "¿Cómo?", hows: [["remote", "A distancia"], ["person", "En persona"], ["either", "De cualquier forma"]] },
   map: { h: "Tu Viaje de Descubrimiento", p: "Cada puerta guarda una pregunta sencilla. Dentro esperan preguntas más profundas, para cuando sientas el llamado. Comienza donde quieras, en el orden que quieras.", first: "Comienza aquí", more: "Más puertas, cuando sientas el llamado",
     deeperH: "Cuando sientas el llamado", deeperP: n => `Aquí te esperan ${n} preguntas más profundas, para hoy o para otro día. Abre las que te llamen.` },
+  talk: { q: "¿Te encantaría una conversación personal con nuestro Círculo de Recaudación y Recursos?", p: "El dinero y la compensación se conversan de persona a persona, donde la confianza puede sostenerlos. Un sí llega solo al equipo de custodia de datos y privacidad, para que el círculo sepa invitarte.", yes: "Sí, me encantaría", no: "Ahora no", label: "Una conversación sobre recursos", yesW: "Me encantaría una conversación personal con el Círculo de Recaudación y Recursos.", noW: "Por ahora, sin conversación con el Círculo de Recaudación y Recursos." },
   foot: "Creado en comunidad, con profunda gratitud a Wendy y a Felipe, cuyos años de exploración dedicada nutren este viaje.",
   flower: "Una flor de pétalos entrelazados que se abre sobre el Agua.",
   pool: "Un estanque de Agua. Aparece una nueva onda por cada invitación que respondes."
