@@ -1,23 +1,26 @@
 /* Discovery Journey, phase one. Plain JavaScript; every word a person brings is shown as text, never as markup. */
 (() => {
-const CFG = window.DISCOVER_CONFIG || {}, PREVIEW = !!CFG.preview;
+const CFG = window.DISCOVER_CONFIG || {}, PREVIEW = !!CFG.preview, HEART = !!CFG.heart;
 const stewName = () => typeof CFG.stewards === "object" ? CFG.stewards[S.lang] || CFG.stewards.en : CFG.stewards;
 const OPEN = PREVIEW || !!(CFG.endpoint && CFG.stewards && CFG.contact);
-const SECS = ["who","calls","carry","essence","tending","entrust","offer","nourish","sustain","being","connect","nourishing","next"];
-const TYPE = { who:"person", calls:"person", carry:"capability", tending:"initiative", offer:"resource", nourish:"person", connect:"person", nourishing:"person", next:"person", essence:"person", entrust:"person", sustain:"person", being:"person" };
+const SECS = ["who","calls","carry","essence","tending","entrust","offer","nourish","sustain","being","relate","connect","nourishing","next"];
+const TYPE = { who:"person", calls:"person", carry:"capability", tending:"initiative", offer:"resource", nourish:"person", relate:"person", connect:"person", nourishing:"person", next:"person", essence:"person", entrust:"person", sustain:"person", being:"person" };
 const STEWARDS_ONLY = ["nourishing", "sustain"], isStew = i => STEWARDS_ONLY.includes(i.sec) || !!i.stew;
 /* The deeper journey: where each doorway's words rest in the portrait. */
 const DIM = { journey: "who", purpose: "calls", gifts: "carry", creations: "tending", abundance: "offer", needs: "nourish", relationships: "connect", being: "being", possibilities: "connect", sustaining: "sustain", adaptive: "entrust", essence: "essence", trusted: "connect" };
 const DIM_Q = { "adaptive-1": "being", "adaptive-2": "carry", "adaptive-6": "next" }, QUIET = ["abundance-7", "needs-10"];
-const KIND = { community: ["tending", "priorities culture existing needs legit invitation protectedk outcomes"], organization: ["tending", "purpose activities governance relationships capabilities reach reps collab"], initiative: ["tending", "purpose stage participants location evidence needs dependencies resources authority"],
+const KIND = { community: ["relate", "priorities culture existing needs legit invitation protectedk outcomes"], organization: ["relate", "purpose activities governance relationships capabilities reach reps collab"], initiative: ["tending", "purpose stage participants location evidence needs dependencies resources authority"],
   capability: ["tending", "purpose function context maturity evidence adapt dependencies implementation maintenance resources sharing stewardship availability permissions reciprocity"], resource: ["offer", "description holder availability conditions recipients timing permissions reciprocity"] };
 /* Which deeper-journey doorway an item belongs to, wherever it came from. */
-const SEC_DOOR = { who: "journey", calls: "purpose", carry: "gifts", essence: "essence", tending: "creations", entrust: "adaptive", offer: "abundance", nourish: "needs", sustain: "sustaining", being: "being", connect: "possibilities", next: "possibilities", nourishing: "closing" };
-const doorOf = i => i.kind ? "conn" : i.q ? i.q.split("-")[0] : SEC_DOOR[i.sec] || "journey";
-/* The journey's doorways, in order, each with what it holds. Shared by the portrait, its text copy and sharing. */
-const doorGroups = t => [...window.DISCOVER_LIB[S.lang].map(x => [x.id, x.h]), ["conn", t.deep.conn[0]], ["closing", t.deep.closing[0]]].map(([g, title]) => [g, title, S.items.filter(i => doorOf(i) === g)]).filter(x => x[2].length);
-const doorTitle = (t, sec) => { const g = SEC_DOOR[sec], x = window.DISCOVER_LIB[S.lang].find(y => y.id === g); return g === "closing" ? t.deep.closing[0] : x ? x.h : t.sec[sec]; };
-const qText = q => { const [d, n] = (q || "").split("-"), x = window.DISCOVER_LIB[S.lang].find(y => y.id === d); return x && x.q[n - 1] ? x.q[n - 1].t : ""; };
+/* Eight doorways and a closing. Every answer finds its doorway: by its question, by its kind, or by its facet. */
+const LIB = () => window.DISCOVER_LIB[S.lang], DOORS = () => LIB().filter(x => !x.hidden);
+const SEC_DOOR = { who: "journey", calls: "purpose", carry: "gifts", essence: "gifts", tending: "creations", offer: "abundance", nourish: "needs", entrust: "needs", relate: "relationships", connect: "possibilities", being: "possibilities", sustain: "closing", nourishing: "closing", next: "closing" };
+const KIND_DOOR = { community: "relationships", organization: "relationships", initiative: "creations", capability: "creations", resource: "abundance" }, REL = ["community", "organization", "network", "place"];
+const qDoor = q => { const d = window.DISCOVER_LIB.en.find(x => x.q.some(y => y.id === q)); return d ? (d.hidden ? "closing" : d.id) : ""; };
+const doorOf = i => i.kind ? KIND_DOOR[i.kind] || "creations" : i.q && qDoor(i.q) ? qDoor(i.q) : i.sec === "connect" && REL.includes(i.type) ? "relationships" : SEC_DOOR[i.sec] || "journey";
+const CANON = { journey: "who", purpose: "calls", gifts: "carry", creations: "tending", abundance: "offer", needs: "nourish", relationships: "relate", possibilities: "connect", closing: "nourishing" };
+const doorGroups = t => [...DOORS().map(x => [x.id, x.h]), ["closing", t.deep.closing[0]]].map(([g, title]) => [g, title, S.items.filter(i => doorOf(i) === g)]).filter(x => x[2].length);
+const qText = q => { for (const d of LIB()) { const x = d.q.find(y => y.id === q); if (x) return x.t; } return ""; };
 const BY_TYPE = { person:"who", purpose:"calls", capability:"carry", gift:"carry", skill:"carry", knowledge:"carry", experience:"carry", initiative:"tending", project:"tending", organization:"tending", community:"tending", network:"tending", place:"tending", solution:"tending", resource:"offer", offering:"offer", need:"nourish", possibility:"connect", relationship:"connect" };
 const MAX = { file: 900000, items: 150, long: 12000, label: 160, words: 4000 };
 const KEY = "discovery-journey-1";
@@ -39,7 +42,7 @@ function h(tag, a, ...kids) {
   e.append(...kids.flat(9).filter(x => x != null && x !== false));
   return e;
 }
-const p = (t, c) => h("p", { class: c }, t);
+const p = (t, c, id) => h("p", { class: c, id }, t);
 const btn = (t, f, c) => h("button", { type: "button", class: c, onclick: f }, t);
 const uid = () => "i" + [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(16).padStart(2, "0")).join("");
 const status = h("p", { class: "msg", role: "status", hidden: true });
@@ -69,8 +72,8 @@ const str = (v, n) => (typeof v === "string" ? v : typeof v === "number" ? Strin
 const money = t => /\b(hundred|thousand|million|cien|cientos|mil|millones?|mill[oó]n)\b[^.]{0,25}\b(dollars?|euros?|pesos?|francs?|pounds?|d[oó]lares|quetzales|libras)\b|\b\d[\d.,]*\s?k?\s*(a|per|an|each|al|por|cada)\s+(month|year|hour|day|week|project|mes|año|hora|día|semana|proyecto)\b|[$€£¥]\s?\d|\d\s?[$€£]|\b\d[\d.,]*\s?k?\s?(usd|eur|gbp|cop|mxn|gtq|chf|cad|dollars?|euros?|pesos?|quetzales|d[oó]lares|francs?)\b|\b(usd|eur|gbp|cop|mxn|gtq|chf|cad)\s?\d/i.test(t);
 const held = i => !!i.hold || money(i.label + " " + i.words);
 /* Everything already in the portrait for one invitation, however it arrived: typed here, added later, or from an AI file. */
-const answers = sec => S.items.filter(i => i.sec === sec && !i.q && !i.kind && !["g", "n"].includes(i.src) && i.id !== "next"), answer = sec => answers(sec)[0];
-const SEVERAL = ["who", "carry", "tending", "offer", "nourish", "connect"], needsGate = () => OPEN && !S.inside && !S.code;
+const answers = sec => S.items.filter(i => i.sec === sec && !i.q && !i.kind && !["g", "n", "v", "c"].includes(i.src) && i.id !== "next"), answer = sec => answers(sec)[0];
+const SEVERAL = ["who", "carry", "tending", "offer", "nourish", "relate", "connect"], needsGate = () => OPEN && !S.inside && !S.code;
 function setAnswer(sec, words) {
   let i = answer(sec);
   if (!words.trim()) { if (i) S.items = S.items.filter(x => x !== i); }
@@ -261,8 +264,8 @@ function readable() {
 const chosen = () => S.items.filter(i => i.share && !held(i));
 function outgoing() {
   const ok = new Set(chosen().map(i => i.id));
-  return chosen().map(i => ({ id: i.id, type: i.type, facet: i.sec, label: i.label || qText(i.q) || T().sec[i.sec], description: i.words, domains: i.domains || [], maturity: i.maturity || null, availability: i.availability || null,
-    provenance: i.prov, review_status: "participant_confirmed", permissions: { audience: isStew(i) ? "stewards" : "collective", purposes: ["discovery"], ai_analysis: !!consent.ai, contact: !!consent.contact, reuse: false }, review_date: i.review_date || null, ...(i.url ? { url: i.url } : {}), ...(i.cat ? { category: i.cat } : {}), ...(i.how ? { delivery: i.how } : {}), ...(i.q ? { prompt: i.q } : {}), ...(i.auth ? { authority: i.auth } : {}), ...(i.rel ? { participant_relationship: i.rel } : {}),
+  return chosen().map(i => ({ id: i.id, type: i.type, facet: i.sec === "relate" ? "connect" : i.sec, label: i.label || qText(i.q) || T().sec[i.sec], description: i.words, domains: i.domains || [], maturity: i.maturity || null, availability: i.availability || null,
+    provenance: i.prov, review_status: "participant_confirmed", permissions: { audience: isStew(i) ? "stewards" : "collective", purposes: ["discovery"], ai_analysis: !!consent.ai, contact: !!consent.contact, reuse: false }, review_date: i.review_date || null, ...(i.url ? { url: i.url } : {}), ...(i.cat ? { category: i.cat } : {}), ...(i.how ? { delivery: i.how } : {}), ...(i.q ? { prompt: i.q } : i.sec === "relate" ? { prompt: i.src === "v" ? "invitation" : "relationships" } : {}), ...(i.auth ? { authority: i.auth } : {}), ...(i.rel ? { participant_relationship: i.rel } : {}),
     ...((i.links || []).some(l => ok.has(l.target)) ? { relationships: i.links.filter(l => ok.has(l.target)).map(l => ({ type: l.type, target: l.target })) } : {}) }));
 }
 function payload() {
@@ -314,35 +317,36 @@ const VIEWS = {
     return [head(t.back.h), S.items.length ? h("section", { class: "stack" }, p(t.back.here), h("div", {}, btn(t.nav.toPortrait, () => go("portrait"), "pri"))) : "",
       h("section", { class: S.items.length ? "sect stack" : "stack" }, p(t.back.p), fileZone(t, out), out), h("div", {}, btn(t.welcome.mine, () => go("change"), "lnk"))]; },
 
-  deep: t => { const d = t.deep, M = t.map, L = window.DISCOVER_LIB[S.lang], first = order7(t), rest = L.filter(x => !first.includes(x.id));
+  deep: t => { const d = t.deep, M = t.map, L = DOORS(), first = order7(t);
     const door = (mark, a, b, f) => h("button", { type: "button", class: "door plain", onclick: f }, h("b", {}, a), h("span", {}, b), mark ? h("span", { class: "mark" }, d.here) : "");
     const lib = x => door(doorHas(t, x.id), x.h, x.p, () => go("dim", { dim: x.id }));
-    return [head(M.h, M.p), h("section", { class: "stack" }, h("h2", {}, M.first), h("div", { class: "doors" }, first.map(id => lib(L.find(x => x.id === id))), door(S.items.some(i => doorOf(i) === "closing" || i.id === "next"), ...d.closing, () => go("guided", { step: t.q.length + 1 })))),
-      h("section", { class: "stack" }, h("h2", {}, M.more), h("div", { class: "doors" }, rest.map(lib), door(S.items.some(i => i.kind), ...d.conn, () => go("conns")))),
+    return [head(M.h, HEART ? M.pHeart : M.p), h("section", { class: "stack" }, h("div", { class: "doors" }, first.map(id => lib(L.find(x => x.id === id))), door(doorHas(t, "closing"), ...d.closing, () => go("guided", { step: t.q.length + 1 })))),
       h("div", { class: "row" }, btn(t.nav.back, () => go("welcome")), S.items.length ? btn(t.nav.toPortrait, () => go("portrait"), "pri") : "")]; },
 
-  dim: t => { const L = window.DISCOVER_LIB[S.lang], n = L.findIndex(x => x.id === S.dim), D = L[n]; if (!D) return VIEWS.deep(t);
-    const asks = D.q.map((q, k) => { const id = D.id + "-" + (k + 1); let it = S.items.find(i => i.q === id);
+  /* One doorway: its simple question, then, when the heart layer is open, its heart questions. Earlier answers always stay visible here. */
+  dim: t => { const D = DOORS().find(x => x.id === S.dim); if (!D) return VIEWS.deep(t);
+    const heart = HEART ? D.q.filter(q => q.heart) : [];
+    const asks = heart.map((q, k) => { const id = q.id; let it = S.items.find(i => i.q === id);
       const ta = h("textarea", { id: "d" + k, class: "sm", "aria-label": q.t, maxlength: MAX.words, value: it ? it.words : "", oninput: () => { const had = !!it;
         if (!ta.value.trim()) { S.items = S.items.filter(x => x !== it); it = null; }
-        else { if (!it) { const sec = DIM_Q[id] || DIM[D.id]; it = { id: uid(), sec, type: TYPE[sec], label: "", words: "", prov: "participant statement", src: "d", q: id, stew: QUIET.includes(id), share: false }; S.items.push(it); newDrop = it.id; } it.words = ta.value; }
+        else { if (!it) { const sec = DIM_Q[id] || DIM[id.split("-")[0]]; it = { id: uid(), sec, type: TYPE[sec], label: "", words: "", prov: "participant statement", src: "d", q: id, stew: QUIET.includes(id), share: false }; S.items.push(it); newDrop = it.id; } it.words = ta.value; }
         save(); if (had !== !!it) { app.querySelector(".pool").replaceWith(pool(t, "dim")); newDrop = null; } } });
       return h("details", { class: "ask", open: !!it, ontoggle: e => { if (e.target.open && !ta.value && document.activeElement && e.target.contains(document.activeElement)) ta.focus(); } }, h("summary", {}, q.t), q.more ? p(t.deep.more + " " + q.more, "hint") : "", ta, mic(t, ta)); });
-    const fq = t.q.findIndex(x => SEC_DOOR[x[0]] === D.id), fa = fq < 0 ? [] : answers(t.q[fq][0]), M = t.map;
-    const seq = [...order7(t), "closing", ...L.map(x => x.id).filter(id => !order7(t).includes(id))], at = seq.indexOf(D.id), nid = seq[at + 1];
-    const nextBtn = !nid ? btn(t.nav.toPortrait, () => go("portrait"), "pri") : nid === "closing" ? btn(t.deep.next + ": " + t.close.h, () => go("guided", { step: t.q.length + 1 }), "pri") : btn(t.deep.next + ": " + L.find(x => x.id === nid).h, () => go("dim", { dim: nid }), "pri");
-    if (fq >= 0) { const [sec, q, hint] = t.q[fq];
-      return [progress(t, fq + 1), h("div", { class: "stack" }, p(D.h, "hint"), h("h1", { id: "qh" }, q), h("p", { id: "qd", class: "hint" }, hint)), askFirst(t, sec, () => {}),
-        h("div", { class: "row" }, btn(t.deep.back, () => go("deep")), nextBtn),
-        h("section", { class: "sect stack deeper" }, h("h2", {}, M.deeperH), p(M.deeperP(D.q.length), "hint"), h("div", {}, asks),
-          already(t, S.items.filter(i => i.sec === DIM[D.id] && !(i.q || "").startsWith(D.id + "-") && i.src !== "g" && !fa.includes(i)))), D.id === "creations" ? h("section", { class: "stack" }, p(t.deep.conn[1]), h("div", {}, btn(t.deep.conn[0], () => go("conns")))) : ""]; }
-    return [head(D.h, D.p), D.id === "sustaining" ? glance(t) : "", p(t.deep.open, "hint"), h("div", {}, asks), micNote(t), already(t, S.items.filter(i => i.sec === DIM[D.id] && !(i.q || "").startsWith(D.id + "-") && i.src !== "g" && !fa.includes(i))), D.id === "creations" ? h("section", { class: "stack" }, p(t.deep.conn[1]), h("div", {}, btn(t.deep.conn[0], () => go("conns")))) : "", p(t.deep.portrait, "hint"),
-      h("div", { class: "row" }, btn(t.deep.back, () => go("deep")), nextBtn)]; },
+    const fq = t.q.findIndex(x => SEC_DOOR[x[0]] === D.id), [sec, q, hint] = t.q[fq], fa = answers(sec), M = t.map;
+    const seq = [...order7(t), "closing"], nid = seq[seq.indexOf(D.id) + 1];
+    const nextBtn = nid === "closing" ? btn(t.deep.next + ": " + t.close.h, () => go("guided", { step: t.q.length + 1 }), "pri") : btn(t.deep.next + ": " + DOORS().find(x => x.id === nid).h, () => go("dim", { dim: nid }), "pri");
+    const shown = new Set(heart.map(x => x.id)), rest = S.items.filter(i => doorOf(i) === D.id && !fa.includes(i) && !shown.has(i.q) && !i.kind && i.src !== "v");
+    return [progress(t, fq + 1), h("div", { class: "stack" }, p(D.h, "hint"), h("h1", { id: "qh" }, q), h("p", { id: "qd", class: "hint" }, hint)), askFirst(t, sec, () => {}),
+      D.id === "relationships" ? [inviteBox(t), nameBox(t)] : "",
+      ["creations", "abundance", "relationships"].includes(D.id) ? connBox(t, D.id) : "",
+      already(t, rest),
+      h("div", { class: "row" }, btn(t.deep.back, () => go("deep")), nextBtn),
+      heart.length ? h("section", { class: "sect stack deeper" }, h("h2", {}, M.deeperH), p(M.deeperP(heart.length), "hint"), h("div", {}, asks)) : ""]; },
 
   conns: t => { const c = t.conn, mine = S.items.filter(i => i.kind);
     return [head(c.h, c.p), mine.length ? h("section", { class: "stack" }, h("h2", {}, c.yours), h("div", { class: "doors" }, mine.map(i => h("button", { type: "button", class: "door plain", onclick: () => go("conn", { conn: { kind: i.kind, id: i.id } }) }, h("b", {}, i.label || c.kinds[i.kind]), h("span", {}, c.kinds[i.kind]))))) : "",
       h("section", { class: "stack" }, h("h2", {}, c.start), h("div", { class: "doors" }, Object.keys(KIND).map(k => h("button", { type: "button", class: "door plain", onclick: () => go("conn", { conn: { kind: k } }) }, h("b", {}, c.kinds[k]))))),
-      h("div", {}, btn(t.deep.back, () => go("deep")))]; },
+      h("div", {}, S.from ? btn(t.deep.backTo(DOORS().find(x => x.id === S.from).h), () => go("dim", { dim: S.from })) : btn(t.deep.back, () => go("deep")))]; },
 
   conn: t => { const c = t.conn, K = S.conn && KIND[S.conn.kind] ? S.conn.kind : null; if (!K) return VIEWS.conns(t);
     let it = S.items.find(i => i.id === S.conn.id); const d = it ? { label: it.label, rel: it.rel || "", auth: it.auth || "", domains: [...(it.domains || [])], fields: { ...(it.fields || {}) } } : { label: "", rel: "", auth: "", domains: [], fields: {} };
@@ -357,7 +361,7 @@ const VIEWS = {
         h("details", { class: "ask", open: d.domains.length > 0 }, h("summary", {}, c.dom), h("div", { class: "pair" }, window.DISCOVER.en.conn.doms.map((v, n) => h("label", { class: "chk" }, h("input", { type: "checkbox", checked: d.domains.includes(v), onchange: e => { d.domains = e.target.checked ? [...d.domains, v] : d.domains.filter(x => x !== v); sync(); } }), h("span", {}, c.doms[n])))))),
       p(c.saved, "hint"), h("div", { class: "row" }, btn(c.done, () => go("conns"), "pri"), btn(t.nav.toPortrait, () => go("portrait"), "lnk"))]; },
 
-  extend: t => { const c = t.close, words = inviteBox(t); words.querySelector("h2").remove(); words.className = "stack"; return [head(c.heart), words, h("div", {}, btn(t.nav.back, () => go("welcome")))]; },
+  extend: t => { const c = t.close, words = inviteBox(t); words.querySelector("h2").remove(); words.className = "stack"; return [head(c.heart), words, nameBox(t), h("div", {}, btn(t.nav.back, () => go("welcome")))]; },
 
   companion: t => { const c = t.companion, box = h("pre", { class: "txt", tabindex: "0" }), note = () => h("p", { class: "msg", role: "status", hidden: true }), out = note();
     let text = ""; fetch(`kit-${S.lang}.txt`).then(r => { if (!r.ok) throw 0; return r.text(); }).then(x => { text = x; box.textContent = x; }).catch(() => say(out, t.share.err.load, true));
@@ -465,18 +469,6 @@ function gate(t) { const g = t.gate, out = h("p", { class: "msg", role: "alert",
 function reach(t, after) { const a = t.arrive, set = k => v => { S.me[k] = v; after && after(); };
   return [field("email", a.email, S.me.email, set("email"), null, "email"), field("phone", a.phone, S.me.phone, set("phone"), a.phoneH, "tel"),
     h("fieldset", {}, h("legend", {}, a.pref), h("div", { class: "row" }, a.prefs.map(([k, l]) => h("label", { class: "chk" }, h("input", { type: "radio", name: "pref", id: "pref-" + k, checked: S.me.prefers === k, onchange: () => { set("prefers")(k); save(); } }), h("span", {}, l)))))]; }
-/* Time and reciprocity at a glance. Amounts are kept apart, so they always stay with the person. */
-function glance(t) { const g = t.glance, G = S.glance, warn = h("p", { class: "msg", role: "status", hidden: true });
-  const put = (id, label, words, hold) => { const old = S.items.find(i => i.id === id); if (!words) { S.items = S.items.filter(i => i !== old); return; }
-    if (old) Object.assign(old, { label, words }); else S.items.push({ id, sec: "sustain", type: "person", label, words, prov: "participant statement", src: "g", share: false, hold }); };
-  const sync = () => { const c = ["hours", "gift", "comp"].reduce((o, k) => (o[k] = (G[k] || "").trim(), o), {}), a = parseFloat(c.gift), b = parseFloat(c.comp);
-    say(warn, !isNaN(a) && !isNaN(b) && a + b !== 100 ? g.sum : "");
-    put("glance", g.label, [c.hours && g.tHours(c.hours), c.gift && g.tGift(c.gift.replace("%", "")), c.comp && g.tComp(c.comp.replace("%", "")), G.feel !== undefined && G.feel !== "" ? g.feels[G.feel] + "." : "", G.review && g.tReview(G.review)].filter(Boolean).join(" "));
-    save(); };
-  const f = (k, l, hint) => field("g-" + k, l, G[k] || "", v => { G[k] = v.slice(0, 40); sync(); }, hint);
-  return h("section", { class: "edit" }, h("h2", {}, g.h), p(g.p, "hint"), h("div", { class: "trio" }, f("hours", g.hours), f("gift", g.gift), f("comp", g.comp)), warn,
-    h("fieldset", {}, h("legend", {}, g.feel), h("div", { class: "row" }, g.feels.map((l, n) => h("label", { class: "chk" }, h("input", { type: "radio", name: "feel", checked: String(G.feel) === String(n), onchange: () => { G.feel = String(n); sync(); } }), h("span", {}, l))))),
-    f("review", g.review), talk(t, "glance-talk", "sustain")); }
 /* An invitation to speak about money person to person, with the Fundraising and Resourcing Circle. */
 function talk(t, id, sec) { const k = t.talk, has = () => S.items.find(i => i.id === id), no = () => S.items.find(i => i.id === id + "-no");
   const set = v => { S.items = S.items.filter(i => i.id !== id && i.id !== id + "-no"); if (v === true) S.items.push({ id, sec, type: "person", label: k.label, words: k.yesW, prov: "participant statement", src: "n", share: true }); else if (v === false) S.items.push({ id: id + "-no", sec, type: "person", label: k.label, words: k.noW, prov: "participant statement", src: "n", share: false }); save(); };
@@ -500,25 +492,24 @@ function askFirst(t, sec, lab) {
       const more = sec === "tending" ? h("div", { class: "trio" }, pick("y" + k, SH.type, SH.types, extra.cat, set("cat")), field("u" + k, SH.url, extra.url || "", set("url"), null, "url"))
         : sec === "offer" || sec === "nourish" ? h("div", { class: "trio" }, pick("c" + k, SH.cat, SH.cats, extra.cat, set("cat")), pick("w" + k, SH.when, SH.whens, extra.availability, set("availability")), sec === "offer" ? pick("h" + k, SH.how, SH.hows, extra.how, set("how")) : "") : "";
       const el = h("div", { class: k > 1 ? "stack sect" : "stack" }, k > 1 ? h("div", { class: "row" }, h("span", { id: "n" + k, class: "lab" }, t.more.nth(k)), btn(t.more.remove, () => { ta.value = ""; if (ti) ti.value = ""; Object.keys(extra).forEach(x => extra[x] = ""); sync(); render(); }, "lnk")) : "",
-        ti && h("div", {}, h("label", { for: "t" + k }, sec === "carry" ? SH.gname : sec === "tending" ? t.more.name : SH.name), ti), more, ta, mic(t, ta));
+        ti && h("div", {}, h("label", { for: "t" + k }, sec === "carry" ? SH.gname : sec === "tending" ? t.more.name : SH.name), ti), ta, mic(t, ta),
+        more ? h("details", { class: "ask", open: ["cat", "availability", "how", "url"].some(x => extra[x]) }, h("summary", {}, SH.details), more) : "");
       wrapQ.append(el); return ti || ta; };
     const have = answers(sec); have.length ? have.forEach(block) : block(null);
   lab();
-  return [wrapQ, micNote(t), many ? h("div", { class: "row" }, btn(t.more.add, () => block(null).focus()), h("span", { class: "hint" }, t.more.hint)) : ""];
+  return [wrapQ, micNote(t), many ? h("div", { class: "row" }, btn(t.more.add, () => block(null).focus()), h("span", { class: "hint" }, t.more.hints[sec] || t.more.hint)) : ""];
 }
 /* The seven steps of the first walk, so people see where they are heading. */
 const order7 = t => t.q.map(x => SEC_DOOR[x[0]]);
 const doorHas = (t, id) => S.items.some(i => doorOf(i) === id);
 function progress(t, n) { return h("nav", { class: "steps7", "aria-label": t.stepsL }, h("ol", {}, t.steps.map((w, k) => { const has = answers(t.q[k][0]).length > 0;
   return h("li", { class: (k + 1 === n ? "now " : "") + (has ? "done" : "") }, h("button", { type: "button", "aria-current": k + 1 === n ? "step" : null, onclick: () => go("dim", { dim: SEC_DOOR[t.q[k][0]] }) }, h("span", { "aria-hidden": "true" }, has ? "✓" : String(k + 1)), w)); }))); }
-function nextBox(t) { const c = t.close; let it = S.items.find(i => i.id === "next"); const picks = new Set(it && it.picks || []), note = { v: it && it.note || "" };
+function nextBox(t) { const c = { ...t.close, nexts: t.close.nexts.map((l, k) => k === 0 && !HEART ? t.close.nextLater : l) }; let it = S.items.find(i => i.id === "next"); const picks = new Set(it && it.picks || []), note = { v: it && it.note || "" };
   const sync = () => { const words = [...[...picks].sort().map(k => c.nexts[k] + "."), note.v.trim()].filter(Boolean).join(" ");
     if (!words) { S.items = S.items.filter(i => i.id !== "next"); it = null; }
     else { if (!it) { it = { id: "next", sec: "next", type: "person", label: "", prov: "participant statement", src: "q", share: false }; S.items.push(it); } Object.assign(it, { words, picks: [...picks], note: note.v }); } save(); };
   return h("section", { class: "sect stack" }, h("fieldset", {}, h("legend", {}, h("h2", {}, c.next)), p(c.nextP, "hint"), c.nexts.map((l, k) => h("label", { class: "chk" }, h("input", { type: "checkbox", checked: picks.has(k), onchange: e => { e.target.checked ? picks.add(k) : picks.delete(k); sync(); } }), h("span", {}, l)))),
     field("nxn", c.nextNote, note.v, v => { note.v = v; sync(); })); }
-function waiting(t) { const L = window.DISCOVER_LIB[S.lang];
-  return h("section", { class: "sect stack" }, h("h2", {}, t.waitH), h("div", { class: "doors" }, L.map(x => h("button", { type: "button", class: "door plain", onclick: () => go("dim", { dim: x.id }) }, h("b", {}, x.h), h("span", {}, x.p))))); }
 /* A microphone beside an answer: the browser turns speech into words, straight into the box. Nothing is recorded. */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let live = null;
 function mic(t, ta) { if (!SR || PREVIEW) return ""; const M = t.mic, st = h("p", { class: "hint", role: "status" });
@@ -544,25 +535,45 @@ function threads(t) {
     if (foc) inp.focus(); }, again = () => { draw(true); app.querySelector(".pool").replaceWith(pool(t, "guided")); newDrop = null; };
   draw(); return box;
 }
-function closing(t) { const c = t.close, N = t.q.length;
-  return [head(c.h, c.p), inviteBox(t),
-    h("section", { class: "sect stack" }, h("h2", {}, c.nour), p(c.nourP), h("div", {}, c.nours.map((l, n) => { const id = "nour-" + n, has = () => S.items.find(i => i.id === id); return h("label", { class: "chk" }, h("input", { type: "checkbox", checked: !!has(), onchange: e => { if (e.target.checked) S.items.push({ id, sec: "nourishing", type: "person", label: "", words: l, prov: "participant statement", src: "n", share: false }); else S.items = S.items.filter(i => i.id !== id); save(); } }), h("span", {}, l)); })), talk(t, "nour-talk", "nourishing")),
-    nextBox(t),
+/* Nourishing our shared creation: two open invitations, the funding pathways if wished, what comes next, and the Circle. */
+function freeQ(t, id, sec, label, hint) { const c = t.close, warn = h("p", { class: "msg", role: "status", hidden: true }); let it = S.items.find(i => i.id === id);
+  const ta = h("textarea", { id, class: "sm", maxlength: MAX.words, "aria-describedby": id + "h", value: it ? it.words : "", oninput: () => { const w = ta.value;
+    if (!w.trim()) { S.items = S.items.filter(i => i !== it); it = null; } else { if (!it) { it = { id, sec, type: "person", label: "", words: "", prov: "participant statement", src: "c", share: false }; S.items.push(it); } it.words = w.slice(0, MAX.words); }
+    say(warn, money(w) ? c.moneyNote : ""); save(); } });
+  if (it && money(it.words)) say(warn, c.moneyNote);
+  return h("section", { class: "sect stack" }, h("label", { for: id, class: "h2" }, label), p(hint, "hint", id + "h"), ta, mic(t, ta), warn); }
+function closing(t) { const c = t.close;
+  const paths = h("details", { class: "ask", open: c.nours.some((l, n) => S.items.find(i => i.id === "nour-" + n)) }, h("summary", {}, c.paths), p(c.pathsP, "hint"),
+    h("div", {}, c.nours.map((l, n) => { const id = "nour-" + n, has = () => S.items.find(i => i.id === id); return h("label", { class: "chk" }, h("input", { type: "checkbox", checked: !!has(), onchange: e => { if (e.target.checked) S.items.push({ id, sec: "nourishing", type: "person", label: "", words: l, prov: "participant statement", src: "n", share: false }); else S.items = S.items.filter(i => i.id !== id); save(); } }), h("span", {}, l)); })));
+  return [head(c.h, c.p), freeQ(t, "close-sustain", "sustain", c.sus, c.susP), freeQ(t, "close-fund", "nourishing", c.fund, c.fundP), h("section", { class: "stack" }, paths),
+    nextBox(t), h("section", { class: "sect stack" }, talk(t, "nour-talk", "nourishing")), micNote(t),
     h("div", { class: "row" }, btn(t.deep.back, () => go("deep")), btn(t.nav.toPortrait, () => go("portrait"), "pri"))]; }
+/* Someone they would love to invite. Only the stewards ever see the name, and the person extends the invitation themselves. */
+function nameBox(t) { const c = t.invitee, box = h("section", { class: "sect stack" });
+  const draw = foc => { const nm = h("input", { type: "text", id: "inv-n", maxlength: MAX.label, autocomplete: "off" }), why = h("textarea", { id: "inv-w", class: "sm", maxlength: 900 });
+    const add = () => { const v = nm.value.trim(); if (!v) return nm.focus(); const i = { id: uid(), sec: "relate", type: "person", label: v, words: why.value.trim(), prov: "participant statement", src: "v", stew: true, share: false }; S.items.push(i); newDrop = i.id; save(); draw(true); const pl = app.querySelector(".pool"); if (pl) pl.replaceWith(pool(t, S.view)); newDrop = null; };
+    box.replaceChildren(h("h2", {}, c.h), p(c.p, "hint"), ...S.items.filter(i => i.src === "v").map(i => h("div", { class: "pick" }, h("div", {}, h("h3", {}, i.label), i.words ? p(i.words) : ""), h("button", { type: "button", class: "lnk", "aria-label": `${t.portrait.remove}: ${i.label}`, onclick: () => { S.items = S.items.filter(x => x !== i); save(); draw(true); } }, t.portrait.remove))),
+      h("div", {}, h("label", { for: "inv-n" }, c.name), nm), h("div", {}, h("label", { for: "inv-w" }, c.why), why), h("div", {}, btn(c.add, add)));
+    if (foc) nm.focus(); };
+  draw(); return box; }
+/* Connected portraits, offered quietly in the doorways where they belong. */
+function connBox(t, door) { const c = t.conn, mine = S.items.filter(i => i.kind && KIND_DOOR[i.kind] === door);
+  return h("section", { class: "sect stack" }, h("h2", {}, c.quietH), p(c.quiet[door], "hint"), mine.length ? h("div", { class: "doors" }, mine.map(i => h("button", { type: "button", class: "door plain", onclick: () => go("conn", { from: door, conn: { kind: i.kind, id: i.id } }) }, h("b", {}, i.label || c.kinds[i.kind]), h("span", {}, c.kinds[i.kind])))) : "",
+    h("div", {}, btn(c.begin, () => go("conns", { from: door })))); }
 function item(t, i) {
   return h("article", { class: "item" }, i.q ? p(qText(i.q), "hint") : "", i.label && h("h3", {}, i.label), i.rel ? p(i.rel, "hint") : "", i.words && p(i.words), facts(t, i), (i.links || []).map(l => { const o = S.items.find(x => x.id === l.target); return o ? p(`${t.portrait.link}: ${o.label || t.sec[o.sec]}${l.type ? " (" + l.type + ")" : ""}`, "hint") : ""; }),
     /^AI/i.test(i.prov) ? p(t.portrait.ai, "hint") : "",
-    S.sample ? "" : h("div", { class: "row noprint" }, h("button", { type: "button", class: "lnk", "aria-label": `${t.portrait.edit}: ${i.label || t.sec[i.sec]}`, onclick: () => { if (i.kind) return go("conn", { conn: { kind: i.kind, id: i.id } }); if (i.src === "g") return go("dim", { dim: "sustaining" }); editing = i.id; render(); app.querySelector(".edit input").focus(); } }, t.portrait.edit),
+    S.sample ? "" : h("div", { class: "row noprint" }, h("button", { type: "button", class: "lnk", "aria-label": `${t.portrait.edit}: ${i.label || t.sec[i.sec]}`, onclick: () => { if (i.kind) return go("conn", { conn: { kind: i.kind, id: i.id } }); editing = i.id; render(); app.querySelector(".edit input").focus(); } }, t.portrait.edit),
       h("button", { type: "button", class: "lnk", "aria-label": `${t.portrait.remove}: ${i.label || t.sec[i.sec]}`, onclick: () => { lastGone = [S.items.indexOf(i), i]; S.items = S.items.filter(x => x !== i); if (i.src === "g") S.glance = {}; save(); render(); } }, t.portrait.remove)));
 }
 function editor(t, i) {
-  const P = t.portrait, n = i || { sec: "carry", label: "", words: "" };
+  const P = t.portrait, n = i || { sec: "carry", label: "", words: "" }, was = i ? doorOf(i) : "gifts";
   const a = h("input", { type: "text", id: "el", value: n.label, maxlength: MAX.label }), b = h("textarea", { id: "ew", class: "sm", value: n.words, maxlength: MAX.words });
-  const c = h("select", { id: "es" }, SECS.filter(s => s !== "next").map(s => h("option", { value: s }, doorTitle(t, s)))); c.value = n.sec;
+  const c = h("select", { id: "es" }, [...DOORS().map(x => [x.id, x.h]), ["closing", t.deep.closing[0]]].map(([v, l]) => h("option", { value: v }, l))); c.value = was;
   return h("div", { class: "edit noprint" }, h("div", {}, h("label", { for: "es" }, P.where), c), h("div", {}, h("label", { for: "el" }, P.title), a), h("div", {}, h("label", { for: "ew" }, P.words), b),
-    h("div", { class: "row" }, btn(P.done, () => { const L = a.value.trim(), w = b.value.trim();
-      if (!i && (L || w)) { const x = { id: uid(), sec: c.value, type: TYPE[c.value], label: L, words: w, prov: "participant statement", src: "a", share: false }; S.items.push(x); newDrop = x.id; }
-      else if (i) { if (i.sec !== c.value) { i.sec = c.value; i.type = TYPE[c.value]; i.src = "a"; } i.label = L; i.words = w; if (!L && !w) S.items = S.items.filter(x => x !== i); }
+    h("div", { class: "row" }, btn(P.done, () => { let L = a.value.trim(); const w = b.value.trim(), sec = CANON[c.value];
+      if (!i && (L || w)) { const x = { id: uid(), sec, type: TYPE[sec], label: L, words: w, prov: "participant statement", src: "a", share: false }; S.items.push(x); newDrop = x.id; }
+      else if (i) { if (c.value !== was) { if (i.q) { L = L || qText(i.q); delete i.q; } i.sec = sec; i.type = TYPE[sec]; i.src = "a"; delete i.kind; } i.label = L; i.words = w; if (!L && !w) S.items = S.items.filter(x => x !== i); }
       lastGone = null; editing = null; save(); render(); }, "pri"), i ? "" : btn(t.nav.back, () => { editing = null; render(); })));
 }
 if (S.sample) S = fresh(S.lang);

@@ -17,6 +17,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.12;margin:0;text
 h1{font-size:clamp(1.75rem,1.45rem + 1.1vw,2.35rem);letter-spacing:-.012em}
 h1:focus{outline:none}
 h2{font-size:1.4rem}h3,.h3{font-size:1.2rem}
+label.h2{display:block;font-family:var(--serif);font-weight:500;line-height:1.2;font-size:1.4rem;text-wrap:balance}
 p{margin:0;max-width:62ch}
 a{color:var(--deep)}
 :focus-visible{outline:3px solid var(--violet);outline-offset:3px;border-radius:3px}
@@ -32,8 +33,8 @@ a{color:var(--deep)}
 .door.plain{grid-template-columns:minmax(0,1fr)}.mark{color:var(--moss)!important;font-weight:700!important}
 .ask{border-top:1px solid var(--line)}.ask:last-child{border-bottom:1px solid var(--line)}.ask summary{font:400 1.25rem/1.35 var(--serif);color:var(--ink);padding:.7rem 0;display:grid;grid-template-columns:1.5rem minmax(0,1fr)}.ask[open] summary{color:var(--violet)}.ask textarea{margin-bottom:1.2rem}
 .trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5rem,1fr));gap:.9rem;align-items:end}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:0 1rem;padding-bottom:1rem}
-.steps7 ol{list-style:none;margin:0 0 .4rem;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;border-bottom:1px solid var(--line)}
-.steps7 button{border:0;border-radius:0;padding:.35rem .1rem .55rem;min-height:44px;width:100%;display:flex;flex-direction:column;align-items:center;gap:.15rem;font:400 .9rem/1.15 var(--sans);color:var(--soft);border-bottom:3px solid transparent;text-align:center;overflow-wrap:anywhere}
+.steps7 ol{list-style:none;margin:0 0 .4rem;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.2rem;border-bottom:1px solid var(--line)}
+.steps7 button{border:0;border-radius:0;padding:.35rem .1rem .55rem;min-height:44px;width:100%;display:flex;flex-direction:column;align-items:center;gap:.15rem;font:400 .8rem/1.15 var(--sans);color:var(--soft);border-bottom:3px solid transparent;text-align:center;overflow-wrap:normal;hyphens:auto}
 .steps7 button span{font:500 1rem var(--serif);width:1.7rem;height:1.7rem;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line)}
 .steps7 .done span{background:var(--moss);border-color:var(--moss);color:#fff}.steps7 .now button{color:var(--ink);font-weight:700;border-bottom-color:var(--violet)}.steps7 .now span{border-color:var(--violet)}
 .microw{gap:.4rem .9rem}.micb{min-height:40px;padding:.4rem 1rem;font-size:1rem}.micb.on{background:var(--violet);border-color:var(--violet);color:#fff}
