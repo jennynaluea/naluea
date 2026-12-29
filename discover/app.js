@@ -147,7 +147,9 @@ function wrap(s) {
 }
 function pool(t, v) {
   const labelled = v === "portrait" || v === "thanks", W = 700, H = labelled ? 840 : 900;
-  const gifts = S.items.filter(i => i.sec === "carry" && i.label).slice(0, 9);
+  /* Named ripples: gift names first, then other named items and short answers such as "Navigator". Stewards-only words never appear. */
+  const name = i => i.label || (i.words && i.words.trim().length <= 28 && i.words.trim().split(/\s+/).length <= 3 ? i.words.trim() : "");
+  const first = S.items.filter(i => i.sec === "carry" && name(i)), gifts = [...first, ...S.items.filter(i => !first.includes(i) && !isStew(i) && name(i))].slice(0, 9);
   const drops = labelled && gifts.length ? gifts : S.items.slice(0, 16);
   const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: labelled ? "xMidYMid meet" : "xMidYMid slice", "aria-hidden": "true" });
   const bloom = !labelled && (!S.items.length || !["guided", "deep", "dim", "conn", "conns", "share"].includes(v));
@@ -163,11 +165,11 @@ function pool(t, v) {
     const g = sv("g", { class: "drop" + (d.id === newDrop ? " new" : "") }), rings = 9;
     for (let k = labelled && n ? 4 : 1; k <= rings; k++) { const c = sv("circle", { cx: x, cy: y, r: (R * Math.pow(k / rings, 1.18)).toFixed(1), fill: "none", stroke: HUES[i % 5], "stroke-width": (2.6 - k * .17).toFixed(2), opacity: (.95 - k * .085).toFixed(2) }); c.style.animationDelay = k * 70 + "ms"; g.append(c); }
     svg.append(g);
-    if (labelled && d.label) { const L = wrap(d.label); texts.push(sv("text", { x, y: y - (L.length - 1) * 17 + 11, "text-anchor": "middle", "font-size": 34 }, ...L.map((s, j) => sv("tspan", { x, dy: j ? 36 : 0 }, s)))); }
+    if (labelled && name(d)) { const L = wrap(name(d)); texts.push(sv("text", { x, y: y - (L.length - 1) * 17 + 11, "text-anchor": "middle", "font-size": 34 }, ...L.map((s, j) => sv("tspan", { x, dy: j ? 36 : 0 }, s)))); }
   });
   svg.append(...texts);
   const cls = "pool" + (labelled && n ? " tall" : " slim");
-  return h("aside", { class: cls }, svg, h("p", { class: "sr" }, labelled && gifts.length ? t.portrait.ripples + ": " + gifts.map(g => g.label).join(", ") : bloom ? t.flower : t.pool));
+  return h("aside", { class: cls }, svg, h("p", { class: "sr" }, labelled && gifts.length ? t.portrait.ripples + ": " + gifts.map(name).join(", ") : bloom ? t.flower : t.pool));
 }
 
 /* ---------- reading a file ---------- */
